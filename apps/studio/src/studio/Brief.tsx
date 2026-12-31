@@ -15,7 +15,9 @@ import type { ClauseMap, LayerResponse, View } from "./types";
 
 export function Brief() {
   const { scenario, solutionSet, catalogue, sides } = useStudio();
-  const A = sideDef(sides.a, solutionSet, catalogue), B = sideDef(pickB(sides.b, solutionSet, scenario.hazard), solutionSet, catalogue);
+  const first = sideDef(sides.a, solutionSet, catalogue), second = sideDef(pickB(sides.b, solutionSet, scenario.hazard), solutionSet, catalogue);
+  // A brief always starts from doing nothing, also when the reader had swapped the two sides
+  const swap = second.label === "Do nothing more" && first.label !== second.label, A = swap ? second : first, B = swap ? first : second;
   const a = useView(catalogue ? sideBody(scenario, A) : null), b = useView(catalogue ? sideBody(scenario, B) : null);
   const clause = useFetch<{ data: ClauseMap }>("/api/places/panjim/layers/policy_clause_map").data?.data ?? null;
   const t = a.data?.run.result?.totals, slope = scenario.hazard === "landslide";

@@ -232,7 +232,12 @@ button, input, select, textarea { font: inherit; }
 .chain-health { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--green-bg); color: var(--green-ink); font-size: 13px; }
 .chain-health.is-failing { background: var(--warn-bg); color: var(--warn-ink); }
 .models-table td { font-size: 13px; }
-.port-table td, .port-table th { padding: 8px; }
+.port-table td, .port-table th { padding: 8px 6px; white-space: normal; overflow-wrap: break-word; }
+.port-table td .small.muted { white-space: normal; }
+.port-table { table-layout: fixed; }
+.port-table th:first-child { width: 24%; }
+.port-table th:nth-child(5) { width: 20%; }
+.port-table .mono { overflow-wrap: anywhere; }
 .event-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .status-form .field + .field { margin-top: 10px; }
 .event-block { margin: 10px 0 0; border: 1px solid var(--hairline); border-radius: 8px; padding: 10px 12px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; }

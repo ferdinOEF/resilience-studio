@@ -116,8 +116,9 @@ export function RunPage({ id }: { id: string }) {
           <h1 className="adm-title" style={{ marginTop: 4 }}>
             <span className="mono" style={{ fontSize: 18 }}>
               {run.id}
-            </span>{" "}
-            · {HAZARD_LABEL[s.hazard] ?? s.hazard} · {s.solution_set.label}
+            </span>
+            <br />
+            {HAZARD_LABEL[s.hazard] ?? s.hazard} · {s.solution_set.label}
           </h1>
           <div className="muted small" style={{ marginTop: 4 }}>
             Requested by <span className="mono">{run.requested_by}</span> · {fmtDate(run.created_at)} · duration {fmtDuration(run.duration_ms)} · RP {s.return_periods.map((r) => `1:${r}`).join(" / ")} · {HORIZON_LABEL[s.horizon]} · {PATHWAY_LABEL[s.pathway]}
