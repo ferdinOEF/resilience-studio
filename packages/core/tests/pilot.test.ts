@@ -107,4 +107,27 @@ describe("land is counted once", () => {
     expect(doubled.damage).toBe(single.damage);
     expect(doubled.notes.join(" ")).toMatch(/only the stronger one counts/);
   });
+
+  it("gives the same answer whatever order the solutions were added in", () => {
+    const a = P("wetland", SI, { areaHa: 31, depthM: 0.1, catchment: 1 }), b = P("wetland", SI, { areaHa: 31, depthM: 1, catchment: 1 });
+    expect(run("rain", [a, b]).damage).toBe(run("rain", [b, a]).damage);
+    expect(run("rain", [a, b]).damage).toBeLessThanOrEqual(run("rain", [b]).damage);
+  });
+
+  it("gives two khazan repairs at one point separate land, in the model and on the map", () => {
+    const one = P("tidal_wetland_polder", SI, { areaHa: 40 }), two = P("tidal_wetland_polder", SI, { areaHa: 40 });
+    const cells = (set: Placement[]) => composeMeasures(set).repairedBunds!.reduce((x, y) => x + y, 0);
+    expect(cells([one, two])).toBe(2 * cells([one]));
+    const f = core.footprintsOf([one, two]);
+    expect(f.get(one.id)!.filter((i) => f.get(two.id)!.includes(i))).toEqual([]);
+  });
+
+  it("never lets water spilling in lower a creek's own flood", () => {
+    const at = (weirCoefficient: number) => {
+      const c = { ...ctx, overflow: { ...ctx.overflow!, weirCoefficient } };
+      return core.runEvent(c, "rain", BASELINE_MEASURES, "central", { ...ctx.hazard, rainDepthMm: 2000 }, 0.3, exp).rain!.find((x) => x.id === "mala")!;
+    };
+    expect(at(1.7).overflowInM3).toBeGreaterThan(0);
+    expect(at(1.7).levelM).toBeGreaterThanOrEqual(at(0).levelM);
+  });
 });

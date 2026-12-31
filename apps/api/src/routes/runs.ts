@@ -4,7 +4,7 @@
  * again with the new value.
  */
 import { Hono, type Context } from "hono";
-import { costOf, costOfSet, footprintCells } from "@resilience/core";
+import { costOf, costOfSet, footprintsOf } from "@resilience/core";
 import { exportAudit, libraryCoverage, markStale, PANJIM_LIBRARY, type RunRecord, type ScenarioSpec } from "@resilience/meta-mind";
 import { getLayer } from "@resilience/places";
 import { requireUser, pilotOpen, sessionUser } from "../auth";
@@ -41,14 +41,14 @@ runs.post("/view", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { scenario?: unknown };
   const r = await solve(c, body.scenario);
   if (r instanceof Response) return r;
-  const { run } = r, placements = run.plan.scenario.solution_set.placements;
+  const { run } = r, placements = run.plan.scenario.solution_set.placements, footprints = footprintsOf(placements);
   return c.json({
     run: summarize(run),
     extent: extentGeoJSON(run),
     ...zonesOf(run),
     centres: centresFor(run),
     cost: costOfSet(placements),
-    placements: placements.map((p) => ({ id: p.id, cost: costOf(p), footprint: cellsGeoJSON(footprintCells(p), { id: p.id, solution: p.solutionId }) }))
+    placements: placements.map((p) => ({ id: p.id, cost: costOf(p), footprint: cellsGeoJSON(footprints.get(p.id) ?? [], { id: p.id, solution: p.solutionId }) }))
   });
 });
 

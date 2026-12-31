@@ -188,7 +188,8 @@ export function closedHours(outfallM: number, slrM: number, ampM: number): numbe
 /**
  * Creek water that rises above the lowest ground between two catchments spills from one into the other. The flow is
  * that of a broad-crested weir, Q = C b h^1.5, over every pair of neighbouring cells the water stands above, for the
- * length of the burst; the receiving catchment never ponds above the level that feeds it.
+ * length of the burst. The inflow can raise the receiving catchment only as far as the level that feeds it; water its
+ * own rain ponds higher than that stays.
  */
 export interface OverflowInput {
   links: { from: number; to: number }[];
@@ -367,8 +368,9 @@ export function rainLevels(
     });
     for (const i of cells) if (local[i] > elevM[i]) level[i] = Math.max(level[i], local[i]);
     if (overflowIn > 0) {
-      for (const i of cells) if (level[i] > feedLevel) level[i] = feedLevel > elevM[i] ? feedLevel : -Infinity;
-      h = Math.min(h, feedLevel);
+      const own = rainLevels(c, elevM, cellAreaM2, builtShare, inp, placements, solutions, bound, cellAt);
+      for (const i of cells) if (level[i] > feedLevel) level[i] = Math.max(own.level[i], feedLevel > elevM[i] ? feedLevel : -Infinity);
+      h = Math.max(own.catchments[k].levelM, Math.min(h, feedLevel));
       steps.push({ label: "Spilled in from the neighbouring creek", formula: `creek water at up to ${feedLevel.toFixed(2)} m stands above the ground between the two catchments`, value: overflowIn, unit: "m³" });
     }
     steps.unshift(

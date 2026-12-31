@@ -67,3 +67,5 @@ Regression values moved for these reasons; the snapshots were updated with them.
 - **Landslides** are a new hazard from slope and soaked soil.
 - **Belts share land.** Two mangrove belts on one shore count as the stronger one.
 - **Neighbourhood classes** are held down where few people are affected, so a quiet event does not show "very high".
+- **Order does not matter.** Solutions that share land are worked out best first, so the same set always gives the same answer. Two khazan repairs at one point take separate land.
+- **Spill between creeks** can only raise the receiving creek's own ponding, never lower it.

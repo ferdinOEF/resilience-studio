@@ -63,11 +63,23 @@ const cellOf = (p: Placement): number => {
 };
 const catchmentOfPlacement = (p: Placement, sol: SolutionDef) => { const c = cellOf(p); return c >= 0 && CATCHMENTS.label[c] >= 0 ? CATCHMENTS.label[c] : Math.round(p.params.catchment ?? sol.instanceParams.find((d) => d.key === "catchment")?.default ?? 1); };
 
-/** The `ha` hectares of `pool` closest to a point (or to the pool's middle when no point was picked). */
-function patch(pool: number[], from: number, ha: number): number[] {
-  if (!pool.length) return [];
+/** The `ha` hectares of `pool` closest to a point (or to the pool's middle when no point was picked), leaving out land already `taken`. */
+function patch(all: number[], from: number, ha: number, taken?: Set<number>): number[] {
+  const pool = taken ? all.filter((i) => !taken.has(i)) : all;
+  if (!pool.length || ha <= 0) return [];
   const start = from >= 0 ? from : pool[Math.floor(pool.length / 2)];
   return [...pool].sort((a, b) => km(a, start) - km(b, start) || a - b).slice(0, Math.max(1, Math.round(ha / HA)));
+}
+
+/**
+ * One order for a set, whatever order it was built in: solutions that share land are served best first, so the same set
+ * always gives the same answer.
+ */
+function inOrder(set: Placement[]): Placement[] {
+  const v = (p: Placement, k: string) => p.params[k] ?? SOLUTION_BY_ID[p.solutionId]?.instanceParams.find((d) => d.key === k)?.default ?? 0;
+  const strength = (p: Placement) => (p.solutionId === "wetland" ? v(p, "depthM") : p.solutionId === "tidal_wetland_polder" ? v(p, "condition") : v(p, "widthM") * v(p, "maturity"));
+  const text = (p: Placement) => JSON.stringify([p.segmentId, Object.entries(p.params).sort(([a], [b]) => (a < b ? -1 : 1)), p.geometry?.coordinates ?? null]);
+  return [...set].sort((a, b) => (a.solutionId < b.solutionId ? -1 : a.solutionId > b.solutionId ? 1 : strength(b) - strength(a) || v(b, "areaHa") - v(a, "areaHa") || (text(a) < text(b) ? -1 : text(a) > text(b) ? 1 : 0)));
 }
 
 export interface ComposedMeasures {
@@ -78,7 +90,8 @@ export interface ComposedMeasures {
   notes: string[];
 }
 
-export function composeMeasures(solutionSet: Placement[], o: MeasureOptions = {}): ComposedMeasures {
+export function composeMeasures(chosen: Placement[], o: MeasureOptions = {}): ComposedMeasures {
+  const solutionSet = inOrder(chosen);
   const notes: string[] = [];
   const lost = new Set(o.without ?? []);
   let base: Placement[] = BASELINE_MEASURES.map((p) => ({ ...p, params: { ...p.params, ...(o.existing?.[p.id] ?? {}), ...(p.solutionId === "tidal_wetland_polder" && o.khazanCondition !== undefined ? { condition: o.khazanCondition } : {}) } }));
@@ -89,6 +102,7 @@ export function composeMeasures(solutionSet: Placement[], o: MeasureOptions = {}
 
   const repaired = new Uint8Array(N);
   let anyRepaired = false;
+  const takenKhazan = new Set<number>();
   const usedKhazan: Record<string, number> = {}, usedWetland: Record<number, number> = {};
   const added: Placement[] = [];
   // belts on the same shore share the same land: the strongest one counts, the others add nothing
@@ -114,7 +128,7 @@ export function composeMeasures(solutionSet: Placement[], o: MeasureOptions = {}
       base = base.map((b) => (b.solutionId === "tidal_wetland_polder" && b.segmentId === p.segmentId ? { ...b, params: { ...b.params, areaHa: Math.max(0, b.params.areaHa - ha) } } : b));
       added.push({ ...p, params: { ...p.params, areaHa: ha } });
       const k = segIndex(p.segmentId);
-      for (const i of patch(KHAZAN_CELLS.filter((c) => CELL_SEGMENT[c] === k), cellOf(p), ha)) { repaired[i] = 1; anyRepaired = true; }
+      for (const i of patch(KHAZAN_CELLS.filter((c) => CELL_SEGMENT[c] === k), cellOf(p), ha, takenKhazan)) { repaired[i] = 1; takenKhazan.add(i); anyRepaired = true; }
       continue;
     }
     if (p.solutionId === "wetland") {
@@ -204,16 +218,26 @@ export function siteSolution(solutionId: string, lon: number, lat: number): Siti
   return { ok: true, point: pointOf(n.cell), segmentId: SEGS[k].id, catchment: CATCHMENTS.label[n.cell] >= 0 ? CATCHMENTS.label[n.cell] : null, message: isM ? `${why} The low, unbuilt land behind this shore has room for a belt about ${room} m wide; a wider belt would also need the mudflats in front of it.` : why, limits: isM ? [{ key: "widthM", max: room, note: "low, unbuilt land behind this shore" }] : [] };
 }
 
+/** Grid cells each solution of a set covers, keyed by placement id. Khazans and wetlands never share a cell, as in the model. */
+export function footprintsOf(set: Placement[]): Map<string, number[]> {
+  const taken: Record<string, Set<number>> = { tidal_wetland_polder: new Set(), wetland: new Set() };
+  return new Map(inOrder(set).map((p) => {
+    const cells = footprintCells(p, taken[p.solutionId]);
+    for (const i of cells) taken[p.solutionId]?.add(i);
+    return [p.id, cells];
+  }));
+}
+
 /** Grid cells a placed solution covers, for drawing it at its real size. */
-export function footprintCells(p: Placement): number[] {
+export function footprintCells(p: Placement, taken?: Set<number>): number[] {
   const sol = SOLUTION_BY_ID[p.solutionId];
   const k = segIndex(p.segmentId);
   if (!sol || k < 0) return [];
   const val = (key: string) => p.params[key] ?? sol.instanceParams.find((d) => d.key === key)?.default ?? 0;
   const at = cellOf(p);
   switch (p.solutionId) {
-    case "tidal_wetland_polder": return patch(KHAZAN_CELLS.filter((i) => CELL_SEGMENT[i] === k), at, Math.min(val("areaHa"), KHAZAN_HA[p.segmentId] ?? 0));
-    case "wetland": { const c = catchmentOfPlacement(p, sol); return patch(WETLAND_CELLS.filter((i) => CATCHMENTS.label[i] === c), at, Math.min(val("areaHa"), WETLAND_ROOM_HA[c])); }
+    case "tidal_wetland_polder": return patch(KHAZAN_CELLS.filter((i) => CELL_SEGMENT[i] === k), at, Math.min(val("areaHa"), KHAZAN_HA[p.segmentId] ?? 0), taken);
+    case "wetland": { const c = catchmentOfPlacement(p, sol); return patch(WETLAND_CELLS.filter((i) => CATCHMENTS.label[i] === c), at, Math.min(val("areaHa"), WETLAND_ROOM_HA[c]), taken); }
     case "mangrove": return nearShore(k, val("widthM")).filter((i) => ELEV_M[i] <= 2 && BUILT_SHARE[i] < WETLAND_MAX_BUILT && !GRID.khazan[i] && !GRID.fieldBund[i]);
     case "creek_gate": return CREEK_MOUTHS.get(catchmentOfPlacement(p, sol)) ?? [];
     case "seawall": case "dune": case "coastal_vegetation": return [...DERIVED.segments[k].shoreCells];

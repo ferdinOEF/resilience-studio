@@ -4,7 +4,7 @@
  * parameter comes from the registry through the bridge.
  */
 import { DAMAGE, LOSS, PEOPLE, WATER_LEVEL, type ModelContract } from "@resilience/contracts";
-import { ASSET_CLASSES, BUILT_SHARE, CELL_SEGMENT, DERIVED, defaultExposure, ECOLOGY, expectedAnnual, footprintCells, GRID, GRIDS, IN_SCOPE, impactOf, landslideValues, maxDamageAt, runEcology, runEvent, SLOPE_DEG, slrAt, unstableCells, type Bound, type Exposure, type ExtentResult, type ReturnPeriod } from "@resilience/core";
+import { ASSET_CLASSES, BUILT_SHARE, CELL_SEGMENT, DERIVED, defaultExposure, ECOLOGY, expectedAnnual, footprintsOf, GRID, GRIDS, IN_SCOPE, impactOf, landslideValues, maxDamageAt, runEcology, runEvent, SLOPE_DEG, slrAt, unstableCells, type Bound, type Exposure, type ExtentResult, type ReturnPeriod } from "@resilience/core";
 import { damageFromRegistry, engineInputsFromRegistry, hazardParamsFromRegistry, landslideFromRegistry, measuresFor, slrForScenario, type ResolvedMap } from "./registry-bridge";
 import type { ModelAgent, ModelInputs, ModelOutputs, RunResult, ScenarioSpec } from "./types";
 
@@ -92,7 +92,7 @@ export function ecologyFor(resolved: ResolvedMap, s: ScenarioSpec, rp: ReturnPer
   const exposures: Record<string, Exposure> = Object.fromEntries(context.area.segments.map((x) => [x.id, defaultExposure(x)]));
   const eco = runEcology(context, s.hazard, placements, exposures, { slr, bundsFailed: !!s.bunds_failed }, [{ label: "chosen year", slrM: slr.central }], { migrationM: ECOLOGY.mangroveMigrationM.value, builtBlockShare: ECOLOGY.builtBlockShare.value });
   const ha = GRID.data.cellAreaKm2 * 100;
-  const covered = (id: string) => new Set(placements.filter((p) => !p.existing && p.solutionId === id).flatMap(footprintCells));
+  const covered = (id: string) => new Set([...footprintsOf(placements.filter((p) => !p.existing && p.solutionId === id)).values()].flat());
   const area = (id: string) => placements.filter((p) => !p.existing && p.solutionId === id).reduce((a, p) => a + p.params.areaHa, 0);
   const r1 = (x: number) => Math.round(x * 10) / 10;
   return {
