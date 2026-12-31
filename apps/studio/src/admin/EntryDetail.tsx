@@ -356,7 +356,7 @@ export function EntryDetail({ id }: { id: string }) {
                       <button type="button" className="btn btn-primary" onClick={() => void act("Approved", `/api/registry/${vid}/approve`, { note: note.trim() || null })} disabled={!!busy}>
                         {busy === "Approved" ? "Approving…" : "Approve"}
                       </button>
-                      <button type="button" className="btn" onClick={() => void act("Rejected", `/api/registry/${vid}/reject`, { note: note.trim() })} disabled={!!busy || !note.trim()} title={note.trim() ? undefined : "A rejection needs a note"}>
+                      <button type="button" className="btn" onClick={() => (note.trim() ? void act("Rejected", `/api/registry/${vid}/reject`, { note: note.trim() }) : setActionError({ message: "Write a short note first, so others know why it was rejected." }))} disabled={!!busy}>
                         {busy === "Rejected" ? "Rejecting…" : "Reject"}
                       </button>
                     </div>

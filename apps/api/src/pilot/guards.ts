@@ -53,7 +53,8 @@ export function cleanResponses(): MiddlewareHandler {
 /* ---------------------------------------------------------------- run limits */
 
 export interface Limits { perVisitorMinute: number; perVisitorHour: number; overallMinute: number }
-export const RUN_LIMITS: Limits = { perVisitorMinute: 40, perVisitorHour: 400, overallMinute: 240 };
+/** A run takes a fifth of a second. A room of people behind one office address counts as one visitor. */
+export const RUN_LIMITS: Limits = { perVisitorMinute: 120, perVisitorHour: 1500, overallMinute: 300 };
 
 export class RunLimiter {
   private hits = new Map<string, number[]>();

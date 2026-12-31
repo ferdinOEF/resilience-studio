@@ -91,7 +91,16 @@ export function composeMeasures(solutionSet: Placement[], o: MeasureOptions = {}
   let anyRepaired = false;
   const usedKhazan: Record<string, number> = {}, usedWetland: Record<number, number> = {};
   const added: Placement[] = [];
+  // belts on the same shore share the same land: the strongest one counts, the others add nothing
+  const belt = (p: Placement) => (p.params.widthM ?? 0) * (p.params.maturity ?? 1);
+  const best = new Map<string, Placement>();
+  for (const p of solutionSet) if (p.solutionId === "mangrove" || p.solutionId === "coastal_vegetation") {
+    const key = `${p.solutionId}@${p.segmentId}`, had = best.get(key);
+    if (had) notes.push(`Two belts of ${p.solutionId === "mangrove" ? "mangroves" : "coastal vegetation"} on the same shore share the same land, so only the stronger one counts.`);
+    if (!had || belt(p) > belt(had)) best.set(key, p);
+  }
   for (const p of solutionSet) {
+    if (best.has(`${p.solutionId}@${p.segmentId}`) && best.get(`${p.solutionId}@${p.segmentId}`) !== p) continue;
     const sol = SOLUTION_BY_ID[p.solutionId];
     if (!sol) continue;
     const val = (k: string) => p.params[k] ?? sol.instanceParams.find((d) => d.key === k)?.default ?? 0;
@@ -120,7 +129,7 @@ export function composeMeasures(solutionSet: Placement[], o: MeasureOptions = {}
     }
     added.push(p);
   }
-  return { placements: [...base, ...added], repairedBunds: anyRepaired ? repaired : undefined, notes };
+  return { placements: [...base, ...added], repairedBunds: anyRepaired ? repaired : undefined, notes: [...new Set(notes)] };
 }
 
 /* ---------------------------------------------------------------- siting */

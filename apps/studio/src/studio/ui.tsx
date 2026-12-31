@@ -1,5 +1,5 @@
 /** Small shared pieces of the studio views: segmented controls, layer rows, stat tiles, chips, legends. */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Bounds, RunSummary } from "../admin/types";
 import { Link } from "../router";
 import { RISK_CLASS_LABEL } from "./types";
@@ -72,10 +72,11 @@ export function Updating({ on, error }: { on: boolean; error?: string | null }) 
 }
 
 export function Legend({ title, children, className }: { title: ReactNode; children?: ReactNode; className?: string }) {
+  const [open, setOpen] = useState(true);
   return (
     <div className={`legend${className ? " " + className : ""}`}>
-      <div className="legend-title">{title}</div>
-      {children}
+      <button type="button" className="legend-title" aria-expanded={open} onClick={() => setOpen(!open)}><span>{title}</span><span aria-hidden="true">{open ? "–" : "+"}</span></button>
+      {open ? children : null}
     </div>
   );
 }

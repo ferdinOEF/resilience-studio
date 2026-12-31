@@ -68,7 +68,7 @@ export function Library() {
         <div>
           <div className="adm-section-label">Scenario library</div>
           <h1 className="adm-title" style={{ marginTop: 4 }}>
-            Scenario library · {data?.place ?? "Panjim"}
+            Scenario library · Panjim
           </h1>
           {d ? (
             <div className="muted small">

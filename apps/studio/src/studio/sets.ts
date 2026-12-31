@@ -4,7 +4,7 @@ import { scenarioBody, type LostHabitat } from "./data";
 import type { Side } from "./link";
 import { DO_NOTHING, type PackageDef, type Placement, type ScenarioChoice, type Solution, type SolutionSet, type SolutionsResponse } from "./types";
 
-export const shortName = (name: string) => name.split(" (")[0].split(" / ")[0];
+export const shortName = (name: string) => name.startsWith("Flap") ? "Outfall flap gates" : name.split(" (")[0].split(" / ")[0];
 export const solName = (sols: Solution[], id: string) => shortName(sols.find((s) => s.id === id)?.name ?? id.replace(/_/g, " "));
 
 export function packageSet(p: PackageDef): SolutionSet {
@@ -30,5 +30,7 @@ export function sideDef(side: Side, mine: SolutionSet, cat: SolutionsResponse | 
   return plain("Do nothing more");
 }
 export const sideBody = (s: ScenarioChoice, d: SideDef) => scenarioBody(s, d.set, d.without);
+/** The side to show for B: what was chosen, or a sensible start when nothing (or an emptied set) was. */
+export const pickB = (b: Side | null, mine: SolutionSet, hazard: Hazard): Side => (!b || (b === "mine" && !mine.placements.length) ? defaultB(mine, hazard) : b);
 /** What to compare with when nobody has chosen yet. */
 export const defaultB = (mine: SolutionSet, hazard: Hazard): Side => (mine.placements.length ? "mine" : hazard === "rain" ? "pkg:city_drainage" : "pkg:living_shoreline");

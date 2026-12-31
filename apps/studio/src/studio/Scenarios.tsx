@@ -7,10 +7,10 @@ import { Link } from "../router";
 import { CompareTable, compareRows, delta, habitat, percent } from "./Compare";
 import { scenarioLabel, useFetch, useStudio, useView } from "./data";
 import type { Side } from "./link";
-import { basemap, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
+import { StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
 import { useCityBase, useCityGeometry, useExtentLayer } from "./cityLayers";
 import { ScenarioPicker } from "./ScenarioPicker";
-import { defaultB, sideBody, sideDef, solName, type SideDef } from "./sets";
+import { pickB, sideBody, sideDef, solName, type SideDef } from "./sets";
 import { Layout } from "./Shell";
 import { costText, GreyNote, RunLink, SectionLabel, Swatch, Updating, yearsText } from "./ui";
 import type { SolutionsResponse, View } from "./types";
@@ -32,13 +32,13 @@ export function Scenarios() {
   const { scenario, solutionSet, catalogue, sides, setSides, open, query } = useStudio();
   const [mapA, setMapA] = useState<MLMap | null>(null);
   const [mapB, setMapB] = useState<MLMap | null>(null);
-  const [split, setSplit] = useState(0.5);
+  const [split, setSplit] = useState(0.6);
   const wrap = useRef<HTMLDivElement>(null);
   const g = useCityGeometry();
   useCityBase(mapA, g, { prefix: "a-" });
   useCityBase(mapB, g, { prefix: "b-" });
 
-  const sideB = sides.b ?? defaultB(solutionSet, scenario.hazard);
+  const sideB = pickB(sides.b, solutionSet, scenario.hazard);
   const A = useMemo(() => sideDef(sides.a, solutionSet, catalogue), [sides.a, solutionSet, catalogue]);
   const B = useMemo(() => sideDef(sideB, solutionSet, catalogue), [sideB, solutionSet, catalogue]);
   const bodyA = sideBody(scenario, A), bodyB = sideBody(scenario, B);
@@ -98,7 +98,7 @@ export function Scenarios() {
       <label className="field-label" htmlFor="side-a"><span className="ab-pill ab-a ab-mini">A</span> Left</label>
       <select id="side-a" className="select" value={sides.a === "mine" && !solutionSet.placements.length ? "none" : sides.a} onChange={(e) => setSides({ a: e.target.value as Side })}>{options}</select>
       <label className="field-label" htmlFor="side-b"><span className="ab-pill ab-b ab-mini">B</span> Right</label>
-      <select id="side-b" className="select" value={sideB === "mine" && !solutionSet.placements.length ? "none" : sideB} onChange={(e) => setSides({ b: e.target.value as Side })}>{options}</select>
+      <select id="side-b" className="select" value={sideB} onChange={(e) => setSides({ b: e.target.value as Side })}>{options}</select>
       <button type="button" className="btn btn-sm" onClick={() => setSides({ a: sideB, b: sides.a })}>Swap A and B</button>
       <Link href="/solutions" className="small">{solutionSet.placements.length ? "Change my solutions" : "Choose my own solutions"} →</Link>
       <SavedList open={open} query={query} a={bodyA} b={bodyB} va={a.data} vb={b.data} suggestion={`${B.label} against ${A.label.toLowerCase()}`} sideB={sideB} />
@@ -110,7 +110,6 @@ export function Scenarios() {
   const people = rows[0], pct = percent(people), d = delta(people);
   const hab = habitat(a.data, b.data);
   const notes = b.data?.run.result?.notes ?? [];
-  const bm = basemap();
   const helps = catalogue?.solutions.filter((s) => B.set.placements.some((p) => p.solutionId === s.id)).some((s) => s.helps.includes(scenario.hazard)) ?? true;
 
   const card = (
@@ -151,7 +150,6 @@ export function Scenarios() {
           {slope ? <Swatch color="var(--flood-deep)" opacity={0.6} label="Likely to slip" /> : <><Swatch color="var(--flood-shallow)" opacity={0.5} label="Water under 0.5 m" /><Swatch color="var(--flood-deep)" opacity={0.6} label="Water 0.5 m and over" /></>}
           <Swatch kind="dot" color="var(--teal)" label="Solution" />
           <Swatch color="#1f7a45" opacity={0.5} label="Land it covers" />
-          <span className="legend-credit">{bm.name}</span>
         </div>
       </div>
     </Layout>

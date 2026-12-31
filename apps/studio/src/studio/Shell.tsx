@@ -58,7 +58,7 @@ export function Header({ view, scale }: { view: ViewKey; scale: Scale | null }) 
   );
 }
 
-export function Layout({ view, scale, rail, railWidth = 288, card, cardWidth = 360, children }: { view: ViewKey; scale: Scale | null; rail?: ReactNode; railWidth?: number; card?: ReactNode; cardWidth?: number; children: ReactNode }) {
+export function Layout({ view, scale, rail, railWidth = 288, card, cardWidth = 384, children }: { view: ViewKey; scale: Scale | null; rail?: ReactNode; railWidth?: number; card?: ReactNode; cardWidth?: number; children: ReactNode }) {
   return (
     <div className="st">
       <Header view={view} scale={scale} />

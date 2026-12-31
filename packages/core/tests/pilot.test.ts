@@ -98,3 +98,13 @@ describe("siting", () => {
     expect(Math.abs(ha - 50)).toBeLessThan(1);
   });
 });
+
+describe("land is counted once", () => {
+  it("gives two mangrove belts on one shore the effect of the stronger one", () => {
+    const one = P("mangrove", RF, { widthM: 85, maturity: 1 }), other = P("mangrove", SI, { widthM: 85, maturity: 1 });
+    const young = P("mangrove", RF, { widthM: 85, maturity: 0.1 });
+    const single = run("surge", [one, other]), doubled = run("surge", [young, one, other]);
+    expect(doubled.damage).toBe(single.damage);
+    expect(doubled.notes.join(" ")).toMatch(/only the stronger one counts/);
+  });
+});

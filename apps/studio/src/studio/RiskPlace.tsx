@@ -5,7 +5,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { fmtCrore, fmtKm2, fmtPeople } from "../admin/numbers";
 import { navigate } from "../router";
 import { scenarioBody, scenarioLabel, useAnswer, useFetch, useStudio, useView } from "./data";
-import { basemap, bboxOf, centroidOf, padBounds, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
+import { LEGEND_ROOM, bboxOf, labelPoint, padBounds, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
 import { CRZ_COLOUR, CRZ_ORDER, rankClasses, RISK_HEX, useCityBase, useCityGeometry, useCrz, useCrzLayer, useExtentLayer, useZoneLayer, zonesWithClass } from "./cityLayers";
 import { RiskCard, type ShowAs } from "./RiskCard";
 import { ScenarioPicker } from "./ScenarioPicker";
@@ -77,8 +77,7 @@ export function RiskPlace({ scale }: { scale: "city" | "neighbourhood" }) {
   const markers = useMemo<MarkerDef[]>(() => {
     const out: MarkerDef[] = [];
     if (on.zones) for (const f of geom?.features ?? []) {
-      const id = String(f.properties?.id), lm = f.properties?.landmark as { lon: number; lat: number } | undefined;
-      const at = lm ? ([lm.lon, lm.lat] as [number, number]) : centroidOf(f as Feature);
+      const id = String(f.properties?.id), at = labelPoint(f as Feature);
       if (at) out.push({ id, lngLat: at, className: `map-label map-label-zone${id === selected ? " is-selected" : ""}`, text: String(f.properties?.name), onClick: () => setHood(id) });
     }
     if (on.sites) for (const s of view?.centres.sites ?? []) out.push({ id: s.id, lngLat: [s.lon, s.lat], className: `site site-${s.kind}${s.dry ? "" : " is-wet"}`, text: s.kind === "hospital" ? "+" : s.kind === "emergency" ? "!" : "", title: `${s.name}. ${s.kind === "shelter" ? "Could serve as a relief centre" : s.kind === "hospital" ? "Hospital" : "Emergency service"}${s.places ? `, room for about ${s.places}` : ""}. ${s.dry ? (slope ? "On stable ground" : "Stays dry") : slope ? "On a slope likely to slip" : `Water ${s.depth_m} m deep`}.` });
@@ -93,7 +92,7 @@ export function RiskPlace({ scale }: { scale: "city" | "neighbourhood" }) {
 
   const t = view?.run.result?.totals ?? null;
   const c = view?.centres ?? null;
-  const bm = basemap();
+  const outside = (view?.run.result?.people_in_flood ?? 0) - zones.reduce((n, z) => n + z.people_in_flood, 0);
   const slrHint = scenario.year <= 2025 ? "Choose a later year to compare with today." : slr.error ?? (slr.updating && !slr.data ? "Working it out" : slr.data ? (slr.data.km2 > 0 ? `${fmtKm2(slr.data.km2)} km² more under water than today, ${fmtPeople(slr.data.people)} people` : `No new land floods by ${scenario.year}: today's bunds and walls still hold the higher sea back.`) : null);
 
   const rail = (
@@ -136,7 +135,7 @@ export function RiskPlace({ scale }: { scale: "city" | "neighbourhood" }) {
         <Updating on={updating} error={error} />
       </div>
       <div className="stat-tiles">
-        <StatTile label={slope ? "People at risk" : "People affected"} value={<BoundValue v={t?.people_affected} fmt={fmtPeople} />} sub={slope ? "on slopes likely to slip" : "water over 15 cm where they live"} />
+        <StatTile label={slope ? "People at risk" : "People affected"} value={<BoundValue v={t?.people_affected} fmt={fmtPeople} />} sub={slope ? "on slopes likely to slip" : "over 15 cm of water"} />
         <StatTile label={slope ? "Area" : "Area flooded"} value={<BoundValue v={t?.flooded_km2} fmt={(n) => n.toFixed(2)} />} sub="km²" />
         <StatTile label="Damage" value={<BoundValue v={t?.damage_inr} fmt={fmtCrore} />} sub="buildings, roads, farms" />
       </div>
@@ -157,6 +156,7 @@ export function RiskPlace({ scale }: { scale: "city" | "neighbourhood" }) {
           </li>
         ))}
       </ol>
+      {view && outside > 20 ? <div className="muted small">{fmtPeople(outside)} more people {slope ? "at risk" : "in the water"} live outside these nine, mostly along the river and fields to the east.</div> : null}
       <GreyNote>
         {view ? <CityRead view={view} /> : "Working out the city."} <RunLink run={view?.run} />
       </GreyNote>
@@ -168,7 +168,7 @@ export function RiskPlace({ scale }: { scale: "city" | "neighbourhood" }) {
 
   return (
     <Layout view="risk" scale={scale} rail={rail} card={local ? <RiskCard zone={zone} view={view} updating={updating} error={error} cls={zone ? (cls.get(zone.id) ?? zone.rank_class) : 1} showAs={showAs} /> : cityCard}>
-      <StudioMap bounds={bounds} padding={20} onLoad={setMap} onUnload={() => setMap(null)} onClick={onClick}>
+      <StudioMap bounds={bounds} padding={LEGEND_ROOM} onLoad={setMap} onUnload={() => setMap(null)} onClick={onClick}>
         <Legend title={scenarioLabel(scenario)}>
           {on.zones ? <div className="legend-ramp"><span className="legend-ramp-label">{RISK_CLASS_LABEL[1]}</span>{([1, 2, 3, 4] as const).map((k) => <span key={k} className="swatch" style={{ background: RISK_HEX[k] }} />)}<span className="legend-ramp-label">{RISK_CLASS_LABEL[4]}</span></div> : null}
           {on.extent ? (slope ? <Swatch color="var(--flood-deep)" opacity={0.6} label="Likely to slip" /> : <><Swatch color="var(--flood-shallow)" opacity={0.5} label="Water under 0.5 m" /><Swatch color="var(--flood-deep)" opacity={0.6} label="Water 0.5 m and over" /><Swatch kind="dash" color="var(--ink)" label="Wet land behind bunds" /></>) : null}
@@ -176,7 +176,7 @@ export function RiskPlace({ scale }: { scale: "city" | "neighbourhood" }) {
           {GRIDS.filter((k) => on[k] && grids[k]).map((k) => <div key={k}><div className="legend-sub">{GRID_LABEL[k]}</div>{grids[k]!.classes.map((l, i) => <Swatch key={l} color={RAMP[k][i]} label={l} />)}</div>)}
           {on.crz ? CRZ_ORDER.map((k) => <Swatch key={k} kind="line" color={CRZ_COLOUR[k]} label={crz.data?.classes[k] ?? k} />) : null}
           <Swatch kind="line" color="var(--teal)" label="Panaji town, Census 2001" />
-          <div className="legend-credit">Ground: DeltaDTM and Copernicus. Map: {bm.name}, {bm.credit}</div>
+          <div className="legend-credit">Ground height: DeltaDTM and Copernicus</div>
         </Legend>
       </StudioMap>
     </Layout>

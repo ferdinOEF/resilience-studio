@@ -33,7 +33,7 @@ export function RiskCard({ zone, view, updating, error, cls, showAs }: { zone: Z
         <div className="rc-tile" style={{ background: RISK_HEX[cls], color: cls === 4 ? "#fff" : "var(--ink)" }}>{cls}</div>
         <div className="rc-rating-text">
           <div className="rc-rating-title">{RISK_CLASS_LABEL[cls]}{showAs === "combined" ? " risk" : showAs === "H" ? " hazard" : showAs === "E" ? " exposure" : " vulnerability"}</div>
-          <div className="muted small">Compared with the other eight neighbourhoods. Number {zone.rank} of {zones.length} by people affected.</div>
+          <div className="muted small">Compared with the other eight, and by how many people it affects. Number {zone.rank} of {zones.length} by people affected.</div>
         </div>
       </div>
       {pumps ? (

@@ -54,3 +54,16 @@ Still open:
 - Placeholders without a citation carry `source_type: expert_elicitation` with the model-audit note as their source text; the three press-derived Mala figures likewise (the spec's six source types have no "press" entry).
 - The Census 2001 Panaji town boundary (DataMeet) stands in for the CCP municipal boundary; ward zones are nine landmark-derived placeholders (Tonca has no OSM node; Ribandar and Merces fall outside the 2001 town boundary), admin-only.
 - Zone "risk class" is a rank among zones by people in the flooded cells, labelled as such; no rating thresholds were invented.
+
+## Pilot model changes (December 2026)
+
+Regression values moved for these reasons; the snapshots were updated with them.
+
+- **Creek mouths.** A wall along the river no longer closes the creeks behind it; tidal gates at Ourem and St Inez do. Walls alone barely help, walls with gates do.
+- **Khazans.** Today's bunds and sluices start at half of their design storage, so repair has something to add. Restored land is taken out of today's area and counted once.
+- **Wetlands** are a new measure that stores rain and river water on low, unbuilt land, up to the land that exists.
+- **Drainage** serves the catchment under the point where it is placed.
+- **Mala** has a station that can be working, stopped or not built.
+- **Landslides** are a new hazard from slope and soaked soil.
+- **Belts share land.** Two mangrove belts on one shore count as the stronger one.
+- **Neighbourhood classes** are held down where few people are affected, so a quiet event does not show "very high".

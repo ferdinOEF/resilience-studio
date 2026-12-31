@@ -32,7 +32,7 @@ interface ActionError {
 
 function StatusChip({ status }: { status: SignOffStatus }) {
   const cls = status === "approved" ? "chip-status-approved" : status === "rejected" ? "chip-rejected" : "chip-status-in_review";
-  return <span className={`chip ${cls}`}>{status}</span>;
+  return <span className={`chip ${cls}`}>{FILTER_LABEL[status].toLowerCase()}</span>;
 }
 
 export function SignOffQueue() {
@@ -151,14 +151,14 @@ function QueueRow({ item, open, onToggle, mayReview, onDecided }: { item: SignOf
 
   const decide = async (decision: "approve" | "reject") => {
     if (decision === "reject" && !note.trim()) {
-      setErr({ message: "A rejection needs a note.", code: "invalid" });
+      setErr({ message: "Write a short note first, so others know why it was set aside." });
       return;
     }
     setBusy(decision);
     setErr(null);
     try {
       const r = await api<{ item: SignOffItem }>(`/api/signoff/${encodeURIComponent(item.id)}/${decision}`, { method: "POST", json: { note: note.trim() || undefined } });
-      onDecided(`${r.item.id} ${r.item.status} by ${r.item.decided_by}.`);
+      onDecided(`${r.item.title}: ${FILTER_LABEL[r.item.status].toLowerCase()}.`);
     } catch (e) {
       setErr({ message: errorMessage(e), code: e instanceof ApiError ? e.code : undefined });
     } finally {
@@ -212,7 +212,7 @@ function QueueRow({ item, open, onToggle, mayReview, onDecided }: { item: SignOf
                       <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => void decide("approve")}>
                         {busy === "approve" ? "Saving…" : "Accept"}
                       </button>
-                      <button type="button" className="btn" disabled={busy !== null || !note.trim()} onClick={() => void decide("reject")}>
+                      <button type="button" className="btn" disabled={busy !== null} onClick={() => void decide("reject")}>
                         {busy === "reject" ? "Saving…" : "Set aside"}
                       </button>
                     </div>

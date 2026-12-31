@@ -8,7 +8,7 @@ import type { Hazard } from "../admin/types";
 import { navigate } from "../router";
 import { compareRows, deltaClass, deltaText, habitat, percent } from "./Compare";
 import { scenarioBody, scenarioLabel, useFetch, useStudio, useView } from "./data";
-import { basemap, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
+import { LEGEND_ROOM, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
 import { useCityBase, useCityGeometry, useExtentLayer } from "./cityLayers";
 import { FOOTPRINT_LAYERS, footprints } from "./Scenarios";
 import { ScenarioPicker } from "./ScenarioPicker";
@@ -31,6 +31,8 @@ const FLAG_TEXT: Record<string, string> = {
 const cleanLabel = (s: string) => s.replace(/ \(starting value\)/i, "").replace(/ \(cross-shore\)/, "").replace(/Stand maturity \/ density|Maturity \/ cover/, "How grown it is").replace(/ above stillwater/, "").replace(/Share of the segment's frontage covered/, "Share of the shore covered");
 const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
 const helpsText = (hs: Hazard[]) => list(hs.map((h) => STUDIO_HAZARD_LABEL[h].toLowerCase()));
+/** shores with the most room for a solution; the rest start at the first shore they suit */
+const SUGGESTED: Record<string, string> = { tidal_wetland_polder: "st_inez_ribandar", seawall: "panjim_riverfront" };
 const WHERE: Record<Solution["scale"], string> = { frontage: "Click near a highlighted shore", catchment: "Click inside a highlighted creek catchment", creek_mouth: "Click near the mouth of Ourem or St Inez creek", khazan: "Click near the khazan fields", wetland: "Click near low, open land" };
 
 export function Solutions() {
@@ -104,7 +106,7 @@ export function Solutions() {
       <SectionLabel>Ready-made packages</SectionLabel>
       <div className="pkg-list">
         {(catalogue?.packages ?? []).map((p) => (
-          <button key={p.id} type="button" className={`pkg${usedPackage === p.id ? " is-selected" : ""}`} aria-pressed={usedPackage === p.id} onClick={() => { if (placed.length && !usedPackage) setUndo(solutionSet); setSolutionSet(packageSet(p)); setSelected(null); setOpenId(null); setSay({ ok: true, text: `${p.name} is on the map. Change or remove any part of it on the right.` }); }}>
+          <button key={p.id} type="button" className={`pkg${usedPackage === p.id ? " is-selected" : ""}`} aria-pressed={usedPackage === p.id} onClick={() => { if (placed.length && !usedPackage) setUndo(solutionSet); setSolutionSet(packageSet(p)); setSelected(null); setOpenId(null); setSay({ ok: true, text: `${p.name}: added to the map. Change or remove any part of it on the right.` }); }}>
             <span className="sol-name">{p.name}</span>
             <span className="muted small">{p.summary}</span>
             <span className={`small ${p.helps.includes(scenario.hazard) ? "ok-ink" : "muted"}`}>{p.helps.includes(scenario.hazard) ? "Acts on this hazard" : `Acts on ${helpsText(p.helps)}`}</span>
@@ -119,7 +121,7 @@ export function Solutions() {
       <div className="sol-list">
         {shown.map((s) => (
           <SolutionCard key={s.id} s={s} hazard={scenario.hazard} selected={s.id === selected} onSelect={() => { setSelected(s.id === selected ? null : s.id); setSay(null); }}
-            onAdd={() => void add(s, async () => [await spot(s)])}
+            onAdd={() => void add(s, async () => [await spot(s, SUGGESTED[s.id] ? `?segment=${SUGGESTED[s.id]}` : "")])}
             onBoth={s.id === "mangrove" ? () => void add(s, () => Promise.all(["panjim_riverfront", "st_inez_ribandar"].map((x) => spot(s, `?segment=${x}`)))) : undefined} />
         ))}
       </div>
@@ -135,7 +137,6 @@ export function Solutions() {
   const cost = b.data?.cost ?? null;
   const saved = a.data && b.data ? (a.data.run.result?.totals.people_affected.central ?? 0) - (b.data.run.result?.totals.people_affected.central ?? 0) : 0;
   const notes = b.data?.run.result?.notes ?? [];
-  const bm = basemap();
 
   const card = (
     <>
@@ -189,14 +190,13 @@ export function Solutions() {
 
   return (
     <Layout view="solutions" scale={null} rail={rail} railWidth={330} card={card} cardWidth={380}>
-      <StudioMap bounds={g.bounds} padding={20} onLoad={setMap} onUnload={() => setMap(null)} onClick={onClick}>
+      <StudioMap bounds={g.bounds} padding={LEGEND_ROOM} onLoad={setMap} onUnload={() => setMap(null)} onClick={onClick}>
         <div className={`map-note map-note-top${say && !say.ok ? " is-warn" : ""}`} role="status">{say?.text ?? (sol ? `${WHERE[sol.scale]} to add ${shortName(sol.name).toLowerCase()}.` : "Choose a solution, then click the map to add it.")}</div>
         <Legend title="With these solutions">
           {slope ? <Swatch color="var(--flood-deep)" opacity={0.6} label="Likely to slip" /> : <><Swatch color="var(--flood-shallow)" opacity={0.5} label="Water under 0.5 m" /><Swatch color="var(--flood-deep)" opacity={0.6} label="Water 0.5 m and over" /></>}
           <Swatch color="#1f7a45" opacity={0.5} label="Land the solutions cover" />
           {sol ? <Swatch color="#f2c14e" opacity={0.5} label={`Where ${shortName(sol.name).toLowerCase()} can go`} /> : null}
           <Swatch kind="line" color="var(--teal)" label="Panaji town, Census 2001" />
-          <div className="legend-credit">Map: {bm.name}, {bm.credit}</div>
         </Legend>
       </StudioMap>
     </Layout>

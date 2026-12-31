@@ -5,9 +5,9 @@ import { fmtCrore, fmtKm2, fmtPeople } from "../admin/numbers";
 import { Link } from "../router";
 import { CompareTable, compareRows } from "./Compare";
 import { scenarioLabel, useFetch, useStudio, useView } from "./data";
-import { centroidOf } from "./Map";
+import { labelPoint } from "./Map";
 import { RISK_HEX, useCityGeometry } from "./cityLayers";
-import { defaultB, sideBody, sideDef } from "./sets";
+import { pickB, sideBody, sideDef } from "./sets";
 import { FOOTER } from "./Shell";
 import { POLICY_LABEL } from "./Solutions";
 import { costText, RiskChip, Updating, yearsText } from "./ui";
@@ -15,8 +15,7 @@ import type { ClauseMap, LayerResponse, View } from "./types";
 
 export function Brief() {
   const { scenario, solutionSet, catalogue, sides } = useStudio();
-  const chosen = sides.b ?? (solutionSet.placements.length ? "mine" : null);
-  const A = sideDef(sides.a, solutionSet, catalogue), B = sideDef(chosen ?? defaultB(solutionSet, scenario.hazard), solutionSet, catalogue);
+  const A = sideDef(sides.a, solutionSet, catalogue), B = sideDef(pickB(sides.b, solutionSet, scenario.hazard), solutionSet, catalogue);
   const a = useView(catalogue ? sideBody(scenario, A) : null), b = useView(catalogue ? sideBody(scenario, B) : null);
   const clause = useFetch<{ data: ClauseMap }>("/api/places/panjim/layers/policy_clause_map").data?.data ?? null;
   const t = a.data?.run.result?.totals, slope = scenario.hazard === "landslide";
@@ -82,7 +81,7 @@ function BriefMap({ view }: { view: View }) {
       <path d={path(view.extent, (p) => p.band === 1)} fill="#4a8fb5" fillOpacity={0.7} />
       <path d={path(view.extent, (p) => p.band === 2)} fill="#2d6a8e" fillOpacity={0.85} />
       <path d={path(g.city)} fill="none" stroke="#0f6e76" strokeWidth={1.5} />
-      {(zones?.features ?? []).map((f) => { const lm = f.properties?.landmark as { lon: number; lat: number } | undefined; const c = lm ? [lm.lon, lm.lat] : centroidOf(f); return c ? <text key={String(f.properties?.id)} x={((c[0] - w) / (e - w)) * W} y={((n - c[1]) / (n - s)) * H} fontSize={10} textAnchor="middle" stroke="#fff" strokeWidth={2.5} paintOrder="stroke" fill="#1a1d1f">{String(f.properties?.name)}</text> : null; })}
+      {(zones?.features ?? []).map((f) => { const c = labelPoint(f); return c ? <text key={String(f.properties?.id)} x={((c[0] - w) / (e - w)) * W} y={((n - c[1]) / (n - s)) * H} fontSize={10} textAnchor="middle" stroke="#fff" strokeWidth={2.5} paintOrder="stroke" fill="#1a1d1f">{String(f.properties?.name)}</text> : null; })}
     </svg>
   );
 }

@@ -99,7 +99,7 @@ export class DeterministicLiaison implements LiaisonAgent {
       run.registry_versions = this.registryVersions([...used.keys()]);
       run.chain_signed_off = this.gate(run);
       run.status = "ok";
-      log.push(logEntry("liaison", `Run complete: ${run.steps.length} steps, ${run.handoffs.filter((h) => h.step > 0).length} hand-offs, ${run.registry_versions.length} registry versions read; chain ${run.chain_signed_off ? "signed off" : "not signed off"}`));
+      log.push(logEntry("liaison", `Run complete: ${run.steps.length} steps, ${run.handoffs.filter((h) => h.step > 0).length} hand-offs, ${run.registry_versions.length} registry versions read; chain ${run.chain_signed_off ? "signed off" : "in use for planning"}`));
     } catch (e) {
       run.status = "failed";
       run.error = e instanceof Error ? e.message : String(e);
@@ -170,7 +170,7 @@ export class DeterministicLiaison implements LiaisonAgent {
     const all = [...this.opts.resolved.keys()];
     const approved = new Set(all.filter((id) => this.opts.resolved.get(id)!.entry.status === "approved"));
     const verdicts = this.opts.contracts.map((c) => ({ id: c.id, ...gateStatus(c, approved, all) }));
-    for (const v of verdicts) if (!v.signed_off) run.log.push(logEntry("framework", `${v.id} not signed off: calibration ${this.opts.contracts.find((c) => c.id === v.id)!.calibration.status}${v.unapproved.length ? `, ${v.unapproved.length} registry entries not approved` : ""}${v.missing.length ? `, ${v.missing.length} dependencies missing` : ""}`));
+    for (const v of verdicts) if (!v.signed_off) run.log.push(logEntry("framework", `${v.id} is in use for planning${this.opts.contracts.find((c) => c.id === v.id)!.calibration.events.length ? "" : ", with no past event recorded"}${v.unapproved.length ? `; ${v.unapproved.length} registry values in review` : ""}${v.missing.length ? `; ${v.missing.length} values missing` : ""}`));
     return verdicts.every((v) => v.signed_off);
   }
 

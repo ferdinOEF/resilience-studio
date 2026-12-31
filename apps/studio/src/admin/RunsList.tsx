@@ -7,7 +7,7 @@ import { useFetch } from "../studio/data";
 import type { SolutionsResponse } from "../studio/types";
 import { fmtDate } from "./format";
 import { refreshCounts, setRunsCount } from "./counts";
-import { fmtDuration, fmtRps, HAZARD_LABEL, HORIZON_LABEL, PATHWAY_LABEL, RunStatusChip, SignedOffChip, StaleChip } from "./numbers";
+import { fmtDuration, fmtRps, HAZARD_LABEL, HORIZON_LABEL, PATHWAY_LABEL, RunStatusChip, StaleChip } from "./numbers";
 import { HAZARDS, HORIZONS, PATHWAYS, RETURN_PERIODS, type Hazard, type Horizon, type Outlay, type Pathway, type ReturnPeriod, type RunSummary } from "./types";
 
 const CODE_HINT: Record<string, string> = {
@@ -74,8 +74,7 @@ export function RunsList() {
             <th>Solution set</th>
             <th>Status</th>
             <th className="num">Steps</th>
-            <th className="num">Hand-offs failed</th>
-            <th>Use</th>
+            <th className="num">Failed hand-offs</th>
             <th className="num">Duration</th>
           </tr>
         </thead>
@@ -110,22 +109,19 @@ export function RunsList() {
                 {r.handoffs.failed}
                 <span className="muted small"> / {r.handoffs.total}</span>
               </td>
-              <td>
-                <SignedOffChip signedOff={r.chain_signed_off} short />
-              </td>
               <td className="num">{fmtDuration(r.duration_ms)}</td>
             </tr>
           ))}
           {runs && runs.length === 0 ? (
             <tr>
-              <td colSpan={9} className="muted" style={{ textAlign: "center", padding: 24 }}>
+              <td colSpan={8} className="muted" style={{ textAlign: "center", padding: 24 }}>
                 No runs so far{canPropose(user) ? ": start one with New run" : ""}.
               </td>
             </tr>
           ) : null}
           {runs === null && !error ? (
             <tr>
-              <td colSpan={9} className="muted" style={{ padding: 16 }}>
+              <td colSpan={8} className="muted" style={{ padding: 16 }}>
                 Loading…
               </td>
             </tr>

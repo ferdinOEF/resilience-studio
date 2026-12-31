@@ -25,7 +25,7 @@ Panjim and the frontage directly touching it on the same bank of the Mandovi (sp
 |---|---|---|---|---|---|---|---|
 | `city_boundary` · Panjim city footprint (Census 2001 town boundary) | boundary | **supplied** | reasoned_extrapolation | city | no | DataMeet community maps (CC BY 4.0): Census of India 2001 town boundary of Panaji (CEN_2001 3001000340120000) | CCP municipal boundary (spec section 7, item 5) |
 | `tiswadi_towns` · Census 2001 towns of Tiswadi (Panaji, Chimbel, Bambolim, Calapor, Goa Velha) | boundary | **supplied** | reasoned_extrapolation | city | no | DataMeet community maps (CC BY 4.0): Census of India 2001 town boundaries | – |
-| `ward_zones` · Ward zones (landmark-derived placeholder, 9 zones) | zones | **placeholder** | placeholder_needs_calibration | city | yes | Voronoi cells of OpenStreetMap place nodes (Nominatim, 2026-11-04: Patto, Fontainhas, Mala, Altinho, St Inez, Campal, Miramar, Caranzalem, Taleigao, Ribandar, M… | CCP ward boundary shapefile (spec section 7, item 5) |
+| `ward_zones` (replaced by `neighbourhoods`, below) · Ward zones (landmark-derived placeholder, 9 zones) | zones | **placeholder** | placeholder_needs_calibration | city | yes | Voronoi cells of OpenStreetMap place nodes (Nominatim, 2026-11-04: Patto, Fontainhas, Mala, Altinho, St Inez, Campal, Miramar, Caranzalem, Taleigao, Ribandar, M… | CCP ward boundary shapefile (spec section 7, item 5) |
 | `landmarks` · Landmark positions used for the zones (OpenStreetMap via Nominatim) | points | **supplied** | reasoned_extrapolation | city | yes | Nominatim search results, 2026-11-04, bounded to the Panjim window; each hit carries its osm_type/osm_id | – |
 | `osm_admin_tags` · OpenStreetMap administrative relations in the window (tags only) | table | **supplied** | reasoned_extrapolation | state | yes | Overpass API, 2026-10-23 (old repo cache): Goa, North Goa, Tiswadi, Bardez relations | – |
 | `creeks` · Creeks and drains (OpenStreetMap waterways) | vector | **supplied** | reasoned_extrapolation | city | no | Overpass API, 2026-10-23 (old repo cache): waterway ways in the window; used by the rain-at-high-tide catchments | CCP / Imagine Panaji drain network and outfall levels |
@@ -36,7 +36,7 @@ Panjim and the frontage directly touching it on the same bank of the Mandovi (sp
 | `khazan_polygons` · Khazan polygons (CZMP hatch, vectorised) | vector | **placeholder** | placeholder_needs_calibration | city | yes | CZMP khazan hatch, colour-classified and morphologically closed in the old repo, vectorised from the 55 m grid mask (packages/core/tools/khazan_polygons.ts) | manual review against the CZMP sheets; a khazan tenant-association or WRD layer |
 | `field_bunds` · Traced field bunds outside the khazan mask (Patto, Taleigao, St Inez / Merces) | vector | **derived** | reasoned_extrapolation | city | no | Traced in the old repo (Phase 3, A1) from Sentinel-2 cloudless 2016, building footprints and OSM farmland; Ferdin's ground truth that these fields are bunded (2… | a bund survey (crest heights) |
 | `existing_defenses` · Sluice-gate candidates and defence notes (CZMP symbology) | points | **placeholder** | placeholder_needs_calibration | city | yes | packages/core/src/data/existingDefenses.json (old repo extraction from the CZMP symbology) | manual digitisation of bund and sluice symbols at full resolution |
-| `ddmp_facilities` · Emergency facilities named in the North Goa DDMP 2022 | points | **not_yet_supplied** | placeholder_needs_calibration | city | yes | North Goa District Disaster Management Plan 2022 (named in the spec: GPS Karem, GPS Madel, Altinho MPCS); the PDF has not been supplied, so the facilities are l… | the DDMP PDF (spec section 7, item 1) and geocoding against it |
+| `ddmp_facilities` (replaced by `sites`, below) · Emergency facilities named in the North Goa DDMP 2022 | points | **not_yet_supplied** | placeholder_needs_calibration | city | yes | North Goa District Disaster Management Plan 2022 (named in the spec: GPS Karem, GPS Madel, Altinho MPCS); the PDF has not been supplied, so the facilities are l… | the DDMP PDF (spec section 7, item 1) and geocoding against it |
 | `population_census2011` · Population: Census 2011 census-unit totals (fallback) | table | **supplied** | reasoned_extrapolation | city | no | Census of India 2011 PCA, census units Panaji, Taleigao, Bambolim, Chimbel, Calapor… in packages/core/src/data/svi.json; GHS-POP 2020 grid rescaled to these tot… | CCP ward-level population or household survey (spec section 7, item 5) |
 | `exposure_buildings` · Building footprints and road surface (OSM + Microsoft) | grid | **supplied** | reasoned_extrapolation | city | no | OpenStreetMap and Microsoft Global ML Building Footprints, gridded in packages/core/src/data/panjimExposureGrid.json | a survey of building classes and floor levels |
 | `policy_clause_map` · Policy clause map (instruments × modelled risks) | document | **placeholder** | placeholder_needs_calibration | city | no | Seeded with the six instruments of spec section 7 and the modelled risks; every cell unassessed until the Policy agent and an expert sign-off (later phase) | clause-level assessments signed off by an expert |
@@ -71,3 +71,17 @@ Panjim and the frontage directly touching it on the same bank of the Mandovi (sp
 | 6 | Panaji ODP and CZMP (vector if available) | CZMP raster classification carried from the old repo; ODP not yet supplied |
 | 7 | Mormugao tide-gauge data (PSMSL/SOI) | not yet supplied |
 | – | GADM 4.1 India shapefiles | **supplied 2026-11-04** (Downloads/gadm41_IND_shp.zip), Goa extracted |
+
+## Added for the pilot (December 2026)
+
+| Layer | File | Source |
+|---|---|---|
+| `neighbourhoods` | `data/places/panjim/` | nine areas nearest to OpenStreetMap place names, inside the Census 2001 town boundary; not municipal wards |
+| `sites` | `data/places/panjim/facilities/sites.geojson` | Overture Maps, December 2026: schools and halls that could serve as relief centres, hospitals, fire and police |
+| `mangroves` | `data/places/panjim/habitat/mangroves_worldcover2021.geojson` | ESA WorldCover 2021, 10 m |
+| `khazan_polygons` | as before, now public | Goa coastal zone plan |
+| `policy_clause_map` | `data/places/panjim/policy/` | CRZ 2019, North Goa DDMP, SAPCC, Wetlands Rules 2017, Goa building rules 2010; draft readings |
+| `talukas` | `data/national/boundaries/talukas.geojson` | GADM 4.1, Census 2011, hazard levels read from the state climate and disaster plans |
+| `goa_towns` | `data/national/places/goa_towns.geojson` | Census 2011 |
+| `beach_change` | `data/national/coast/beach_change.geojson` | National Institute of Oceanography study, as reported in the press |
+| `cyclone_tracks` | `data/national/hazards/cyclone_tracks.geojson` | IBTrACS v04, storms since 1980 within 300 km |

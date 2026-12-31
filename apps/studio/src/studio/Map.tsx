@@ -36,10 +36,13 @@ export function basemap(): Basemap {
   };
 }
 
+/** room for the legend on the left of the map */
+export const LEGEND_ROOM = { left: 250, right: 24, top: 56, bottom: 36 };
+
 export interface StudioMapProps {
   /** fit these bounds (lon/lat) whenever they change */
   bounds?: LngLatBoundsLike | null;
-  padding?: number;
+  padding?: number | { left: number; right: number; top: number; bottom: number };
   /** called once the style has loaded; the parent stores the map and feeds it to the hooks */
   onLoad: (map: MLMap) => void;
   onUnload?: () => void;
@@ -106,7 +109,7 @@ export function StudioMap({ bounds, padding = 40, onLoad, onUnload, onClick, nav
         if (!/tile|AJAX|fetch|network|abort/i.test(msg)) console.warn("map:", msg);
       });
       m.on("click", (e) => clickRef.current?.(e.lngLat));
-      m.on("load", () => {
+      m.once("style.load", () => {
         m.resize();
         mapRef.current = m;
         if (boundsRef.current) m.fitBounds(boundsRef.current, { padding: paddingRef.current, duration: 0 });
@@ -141,7 +144,7 @@ export function StudioMap({ bounds, padding = 40, onLoad, onUnload, onClick, nav
     const map = mapRef.current;
     if (!map || !bounds) return;
     map.fitBounds(bounds, { padding, duration: 0 });
-  }, [boundsKey, padding]);
+  }, [boundsKey, JSON.stringify(padding)]);
 
   return (
     <div className={`st-map${className ? " " + className : ""}`}>
@@ -272,6 +275,22 @@ export function bboxOf(fc: FeatureCollection | Feature | Geometry | null | undef
 export function centroidOf(f: Feature | Geometry | null | undefined): [number, number] | null {
   const b = bboxOf(f as Feature);
   return b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : null;
+}
+
+/** is a point inside a polygon or multipolygon feature (outer rings) */
+export function inside(f: Feature, [x, y]: [number, number]): boolean {
+  const g = f.geometry;
+  const rings = g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : [];
+  return rings.some((r) => {
+    let hit = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) hit = !hit;
+    return hit;
+  });
+}
+/** where a neighbourhood's name goes: its landmark when that lies inside it, else the middle */
+export function labelPoint(f: Feature): [number, number] | null {
+  const lm = f.properties?.landmark as { lon: number; lat: number } | undefined;
+  return lm && inside(f, [lm.lon, lm.lat]) ? [lm.lon, lm.lat] : centroidOf(f);
 }
 
 export function padBounds(b: [number, number, number, number], f: number): [number, number, number, number] {

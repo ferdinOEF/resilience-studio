@@ -140,7 +140,7 @@ function ModelRow({ m, contract }: { m: ModelSummary; contract: ModelContract | 
         <div>
           <span className="num">{deps.approved}</span> approved of {deps.resolved} resolved
         </div>
-        {deps.unapproved.length ? <div className="hint-warn">{deps.unapproved.length} not approved</div> : null}
+        {deps.unapproved.length ? <div className="muted">{deps.unapproved.length} in review</div> : null}
         {deps.missing.length ? <div className="hint-warn">{deps.missing.length} missing</div> : null}
         {deps.resolved === 0 ? <div className="muted">reads no registry entry</div> : null}
       </td>

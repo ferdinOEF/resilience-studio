@@ -6,7 +6,7 @@ import { fmtPeople } from "../admin/numbers";
 import type { Hazard } from "../admin/types";
 import { Link } from "../router";
 import { scenarioBody, scenarioLabel, useFetch, useStudio, useView } from "./data";
-import { basemap, bboxOf, centroidOf, padBounds, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
+import { LEGEND_ROOM, bboxOf, centroidOf, padBounds, StudioMap, useGeoJson, useMarkers, type MarkerDef } from "./Map";
 import { RISK_HEX } from "./cityLayers";
 import { ScenarioPicker } from "./ScenarioPicker";
 import { Layout, ScaleControl } from "./Shell";
@@ -62,7 +62,19 @@ export function RiskState() {
     if (!on.tracks) for (const f of talukas?.features ?? []) { const c = centroidOf(f as Feature); if (c) out.push({ id: `t-${f.properties!.id}`, lngLat: [c[0], c[1] + 0.03], className: "map-label map-label-taluka", text: String(f.properties!.name) }); }
     if (on.towns) for (const f of (towns?.features ?? []) as Feature<Point>[]) { const p = f.properties!; out.push({ id: `p-${p.id}`, lngLat: f.geometry.coordinates as [number, number], className: `place-dot ${p.id === "panjim" ? "place-dot-modelled" : "place-dot-town"}`, title: `${p.name}, ${fmtPeople(p.population_2011)} people in 2011. ${p.summary}`, onClick: () => setSel(String(p.taluka)) }); }
     if (on.beaches) for (const f of (beaches?.features ?? []) as Feature<Point>[]) { const p = f.properties!; out.push({ id: `b-${p.name}`, lngLat: f.geometry.coordinates as [number, number], className: `beach beach-${p.trend}`, text: p.trend === "eroding" ? "−" : p.trend === "gaining" ? "+" : "=", title: `${p.name}: ${p.trend === "eroding" ? "losing sand" : p.trend === "gaining" ? "gaining sand" : "stable"}${p.m_per_year ? `, ${Math.abs(p.m_per_year)} m a year` : ""}` }); }
-    if (on.tracks) for (const f of tracks?.features ?? []) { const p = f.properties!; if (!/^Cyclone of/.test(p.name)) { const c = (f.geometry as GeoJSON.LineString).coordinates; const at = c.reduce((b, x) => (Math.hypot(x[0] - 72.5, x[1] - 15) < Math.hypot(b[0] - 72.5, b[1] - 15) ? x : b)); out.push({ id: `c-${p.id}`, lngLat: at as [number, number], className: "map-label", text: `${p.name} ${p.year}` }); } }
+    // a storm's name goes somewhere along its own track that is clear of the other names
+    const taken: number[][] = [];
+    if (on.tracks) for (const f of tracks?.features ?? []) {
+      const p = f.properties!;
+      if (/^Cyclone of/.test(p.name)) continue;
+      const line = f.geometry.type === "MultiLineString" ? f.geometry.coordinates.flat() : (f.geometry as GeoJSON.LineString).coordinates;
+      const clear = (x: number[]) => Math.min(...taken.map((o) => Math.hypot((o[0] - x[0]) / 2.6, o[1] - x[1])), 9);
+      const near = line.filter((x) => x[0] > 68 && x[0] < 78.5 && x[1] > 9.5 && x[1] < 20 && Math.hypot(x[0] - 74, x[1] - 15.3) > 0.8);
+      if (!near.length) continue;
+      const at = near.reduce((b, x) => (clear(x) > clear(b) ? x : b));
+      taken.push(at);
+      out.push({ id: `c-${p.name}-${p.year}`, lngLat: at as [number, number], className: "map-label", text: `${p.name} ${p.year}` });
+    }
     return out;
   }, [talukas, towns, beaches, tracks, on]);
   useMarkers(map, markers);
@@ -72,7 +84,6 @@ export function RiskState() {
   const word = (x: Taluka) => { const c = classOf(x, mode, scenario.hazard); return mode === "coverage" ? (x.id === PILOT ? "Street by street" : "State level") : mode === "people" ? PEOPLE_WORD[c] : RISK_CLASS_LABEL[c]; };
   const inTop = list.filter((x) => classOf(x, mode, scenario.hazard) === 4);
   const localTowns = (towns?.features ?? []).filter((f) => !sel || f.properties!.taluka === sel);
-  const bm = basemap();
   const legend = ([...new Set(list.map((x) => classOf(x, mode, scenario.hazard)))] as Cls[]).sort();
   const summary: Record<Mode, string> = {
     combined: `${STUDIO_HAZARD_LABEL[scenario.hazard]} levels weighed with how many people live there.`,
@@ -127,12 +138,12 @@ export function RiskState() {
   );
   return (
     <Layout view="risk" scale="state" rail={rail} card={card}>
-      <StudioMap bounds={bounds} padding={24} onLoad={setMap} onUnload={() => setMap(null)} onClick={onClick}>
+      <StudioMap bounds={bounds} padding={LEGEND_ROOM} onLoad={setMap} onUnload={() => setMap(null)} onClick={onClick}>
         <Legend title={mode === "people" || mode === "coverage" ? MODE_LABEL[mode] : `${MODE_LABEL[mode]}: ${STUDIO_HAZARD_LABEL[scenario.hazard]}`}>
           {legend.map((c) => <Swatch key={c} color={hex(mode, c)} label={mode === "coverage" ? (c === 4 ? "Street by street" : "State level") : mode === "people" ? PEOPLE_WORD[c] : RISK_CLASS_LABEL[c]} />)}
           {on.tracks ? <><Swatch kind="line" color="#8b6fb0" label="Storm under 64 knots" /><Swatch kind="line" color="#b0308f" label="Cyclone, 64 knots and over" /><Swatch kind="line" color="#7a0f3d" label="Very severe, 96 knots and over" /></> : null}
           {on.beaches ? <div className="legend-inline"><span className="legend-row"><span className="beach beach-eroding">−</span> losing sand</span><span className="legend-row"><span className="beach beach-gaining">+</span> gaining</span><span className="legend-row"><span className="beach beach-stable">=</span> stable</span></div> : null}
-          <div className="legend-credit">Boundaries: GADM 4.1. Map: {bm.name}, {bm.credit}</div>
+          <div className="legend-credit">Boundaries: GADM 4.1</div>
         </Legend>
       </StudioMap>
     </Layout>
