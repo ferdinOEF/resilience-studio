@@ -5,7 +5,7 @@
 
 export const KINDS = ["parameter", "relationship", "formula", "index", "threshold", "curve", "dataset_ref"] as const;
 export const LEVELS = ["global", "national", "state", "city", "site"] as const;
-export const GROUNDINGS = ["solid_direct", "reasoned_extrapolation", "placeholder_needs_calibration"] as const;
+export const GROUNDINGS = ["solid_direct", "reasoned_extrapolation", "modelling_assumption"] as const;
 export const SOURCE_TYPES = ["peer_reviewed", "un_giz_report", "government_doc", "official_dataset", "field_survey", "expert_elicitation"] as const;
 export const STATUSES = ["draft", "in_review", "approved", "superseded"] as const;
 
@@ -96,7 +96,7 @@ export interface RegistryCounts {
   approved: number;
   in_review: number;
   draft: number;
-  placeholders: number;
+  modelling_assumptions: number;
 }
 
 export interface RegistryList {

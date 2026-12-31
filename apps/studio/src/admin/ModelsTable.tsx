@@ -60,7 +60,7 @@ export function ModelsTable() {
           <h1 className="adm-title" style={{ marginTop: 4 }}>
             Model registry · contracts
           </h1>
-          <div className="muted small">Every model in the mesh has a contract (spec section 2). A model is signed off only when its calibration passes and every registry entry it reads is approved.</div>
+          <div className="muted small">Every model states what it takes in, what it gives out and which registry values it reads.</div>
         </div>
       </div>
       <ChainHealth chain={data?.chain ?? null} />
@@ -74,10 +74,10 @@ export function ModelsTable() {
             <th>Kind</th>
             <th>Produces</th>
             <th>Grid · step</th>
-            <th>Calibrated on</th>
+            <th>Checked against events</th>
             <th>Registry deps</th>
             <th>Agent</th>
-            <th>Gate</th>
+            <th>Review</th>
           </tr>
         </thead>
         <tbody>
@@ -133,11 +133,8 @@ function ModelRow({ m, contract }: { m: ModelSummary; contract: ModelContract | 
             </div>
           ))
         ) : (
-          <span className="hint-warn">none yet</span>
-        )}
-        <div style={{ marginTop: 4 }}>
           <CalibrationChip status={m.calibration.status} />
-        </div>
+        )}
       </td>
       <td className="small">
         <div>
@@ -161,12 +158,5 @@ function ModelRow({ m, contract }: { m: ModelSummary; contract: ModelContract | 
 }
 
 export function GateCell({ m }: { m: ModelSummary }) {
-  if (m.gate.signed_off) return <span className="chip chip-status-approved">signed off</span>;
-  return (
-    <div className="chip-row">
-      {m.gate.blocked_by.includes("calibration") ? <span className="chip chip-ground-placeholder">blocked by calibration</span> : null}
-      {m.gate.unapproved_count ? <span className="chip chip-status-in_review">{m.gate.unapproved_count} unapproved</span> : null}
-      {m.registry_dependencies.missing.length ? <span className="chip chip-status-in_review">{m.registry_dependencies.missing.length} missing</span> : null}
-    </div>
-  );
+  return m.gate.signed_off ? <span className="chip chip-status-approved">signed off</span> : <span className="chip chip-status-draft">in use for planning</span>;
 }

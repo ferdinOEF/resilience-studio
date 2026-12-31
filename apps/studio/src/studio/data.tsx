@@ -1,17 +1,12 @@
 /**
- * What every studio view shares: the gate (GET /api/runs/studio/panjim), the place manifests, the scenario choice,
- * the solution set built in Solutions, the A/B pair from Scenarios, and the admin preview switch.
- *
- * Rule 2 of the spec: the plain studio shows numbers only from the gate's signed-off runs. In admin preview (a
- * signed-in user flips it in the header) the views also read the latest ok run per hazard from the run log and the
- * placeholder zones; every such number carries an "unsigned" chip.
+ * What every studio view shares: the scenario, the solutions, the place manifests and the catalogue. The model answers a
+ * scenario through POST /api/runs/view; the last answer stays on screen while the next one is worked out.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, errorMessage, type User } from "../api";
-import type { Hazard, Outlay, RunRecord, RunSummary } from "../admin/types";
-import { HAZARDS } from "../admin/types";
-import { useSession } from "../session";
-import { DO_NOTHING, type ExtentResponse, type Gate, type PlaceResponse, type PlaceSummary, type ScenarioChoice, type SolutionSet, type ZonesResponse } from "./types";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api, errorMessage } from "../api";
+import { PATHWAY_LABEL } from "../admin/numbers";
+import { fromQuery, toQuery, type LinkState, type Side } from "./link";
+import { DO_NOTHING, STUDIO_HAZARD_LABEL, type PlaceResponse, type ScenarioChoice, type SolutionSet, type SolutionsResponse, type View } from "./types";
 
 /* ------------------------------------------------------------------ fetch helpers */
 
@@ -56,207 +51,106 @@ export function useFetch<T>(path: string | null, cached = true): Fetched<T> {
   return state;
 }
 
-/* ------------------------------------------------------------------ the shared state */
+/* ------------------------------------------------------------------ asking the model */
 
-export interface RunPair {
-  a: RunSummary | null;
-  b: RunSummary | null;
-  outlayB: Outlay | null;
+export type LostHabitat = "mangroves" | "khazans";
+/** The scenario as the API takes it. */
+export function scenarioBody(s: ScenarioChoice, set: SolutionSet = DO_NOTHING, without: LostHabitat[] = []) {
+  return {
+    hazard: s.hazard, headline_rp: s.rp, year: s.year, pathway: s.pathway, bunds_failed: s.bundsFailed, mala: s.mala, without,
+    solution_set: { id: set.id, label: set.label.slice(0, 200), placements: set.placements.map(({ id, solutionId, segmentId, params, lon, lat }) => ({ id, solutionId, segmentId, params, geometry: { type: "Point", coordinates: [lon, lat] } })) }
+  };
 }
 
+const KEEP_MS = 60_000;
+const answers = new Map<string, { t: number; p: Promise<unknown> }>();
+/** Ask once per question; a registry edit elsewhere shows up within a minute. */
+function ask<T>(path: string, body: string): Promise<T> {
+  const key = `${path} ${body}`;
+  const hit = answers.get(key);
+  if (hit && Date.now() - hit.t < KEEP_MS) return hit.p as Promise<T>;
+  const p = api<T>(path, { method: "POST", json: { scenario: JSON.parse(body) } }).catch((e) => { answers.delete(key); throw e; });
+  answers.set(key, { t: Date.now(), p });
+  if (answers.size > 60) answers.delete(answers.keys().next().value!);
+  return p;
+}
+
+export interface Answered<T> { data: T | null; updating: boolean; error: string | null }
+export function useAnswer<T>(path: string, body: object | null, keepLast = true): Answered<T> {
+  const text = body ? JSON.stringify(body) : null;
+  const [state, setState] = useState<Answered<T>>({ data: null, updating: !!text, error: null });
+  const first = useRef(true);
+  useEffect(() => {
+    if (!text) { setState({ data: null, updating: false, error: null }); return; }
+    let live = true;
+    setState((s) => ({ data: keepLast ? s.data : null, updating: true, error: null }));
+    // sliders move faster than the model: wait for a pause before asking
+    const timer = setTimeout(() => {
+      ask<T>(path, text)
+        .then((data) => live && setState({ data, updating: false, error: null }))
+        .catch((e) => live && setState((s) => ({ ...s, updating: false, error: errorMessage(e) })));
+    }, first.current ? 0 : 180);
+    first.current = false;
+    return () => { live = false; clearTimeout(timer); };
+  }, [path, text, keepLast]);
+  return state;
+}
+export const useView = (body: object | null) => useAnswer<View>("/api/runs/view", body);
+
+/* ------------------------------------------------------------------ the shared state */
+
 export interface StudioState {
-  user: User | null;
-  /** the gate as the API answered it (null while loading or when the API is unreachable) */
-  gate: Gate | null;
-  gateError: string | null;
-  gateLoading: boolean;
-  refreshGate: () => void;
-  places: PlaceSummary[];
   india: PlaceResponse | null;
   panjim: PlaceResponse | null;
-  /** admin preview: requested by the user and only effective while signed in */
-  previewOn: boolean;
-  previewWanted: boolean;
-  setPreview: (on: boolean) => void;
-  /** the runs the views may show: the gate's signed-off runs, plus in preview the latest ok run per hazard */
-  runs: Partial<Record<Hazard, RunSummary>>;
-  /** every run of the place (preview only), newest first */
-  allRuns: RunSummary[];
-  refreshRuns: () => void;
-  modelled: boolean;
-  /** why the place is not modelled (the gate's reason, or the API error) */
-  reason: string;
-  hazard: Hazard;
-  setHazard: (h: Hazard) => void;
-  /** the run shown for the current hazard */
-  run: RunSummary | null;
+  catalogue: SolutionsResponse | null;
   scenario: ScenarioChoice;
-  setScenario: (s: ScenarioChoice) => void;
+  setScenario: (patch: Partial<ScenarioChoice>) => void;
   solutionSet: SolutionSet;
   setSolutionSet: (s: SolutionSet) => void;
-  pair: RunPair;
-  setPair: (p: RunPair) => void;
-  selectedZone: string | null;
-  setSelectedZone: (id: string | null) => void;
+  hood: string | null;
+  setHood: (id: string | null) => void;
+  sides: { a: Side; b: Side | null };
+  setSides: (s: Partial<{ a: Side; b: Side | null }>) => void;
+  /** open a whole saved state */
+  open: (query: string) => void;
+  query: string;
 }
 
 const StudioContext = createContext<StudioState | null>(null);
+const LAST = "studio.last";
 
-const PREVIEW_KEY = "studio.adminPreview";
-
-function stored<T>(key: string, fallback: T): T {
-  try {
-    const raw = window.sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function store(key: string, value: unknown): void {
-  try {
-    window.sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* private mode or quota */
-  }
+function initial(): LinkState {
+  if (window.location.search.length > 1) return fromQuery(window.location.search);
+  try { return fromQuery(window.sessionStorage.getItem(LAST) ?? ""); } catch { return fromQuery(""); }
 }
 
-export function StudioProvider({ children }: { children: ReactNode }) {
-  const { user } = useSession();
-  const [gate, setGate] = useState<Gate | null>(null);
-  const [gateError, setGateError] = useState<string | null>(null);
-  const [gateLoading, setGateLoading] = useState(true);
-  const [gateTick, setGateTick] = useState(0);
-  const [places, setPlaces] = useState<PlaceSummary[]>([]);
-  const [india, setIndia] = useState<PlaceResponse | null>(null);
-  const [panjim, setPanjim] = useState<PlaceResponse | null>(null);
-  const [previewWanted, setPreviewWanted] = useState<boolean>(() => {
-    try {
-      return window.sessionStorage.getItem(PREVIEW_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const [allRuns, setAllRuns] = useState<RunSummary[]>([]);
-  const [runsTick, setRunsTick] = useState(0);
-  const [hazard, setHazard] = useState<Hazard>("surge");
-  // the scenario choice, the solution set and the A/B pair survive a reload within the tab
-  const [scenario, setScenarioState] = useState<ScenarioChoice>(() => stored("studio.scenario", { hazard: "surge", rp: 50, year: 2040, pathway: "ssp245" }));
-  const [solutionSet, setSolutionSetState] = useState<SolutionSet>(() => stored("studio.solutionSet", DO_NOTHING));
-  const [pair, setPairState] = useState<RunPair>(() => stored("studio.pair", { a: null, b: null, outlayB: null }));
-  const [selectedZone, setSelectedZone] = useState<string | null>(null);
-  const setScenario = useCallback((s: ScenarioChoice) => {
-    setScenarioState(s);
-    store("studio.scenario", s);
-  }, []);
-  const setSolutionSet = useCallback((s: SolutionSet) => {
-    setSolutionSetState(s);
-    store("studio.solutionSet", s);
-  }, []);
-  const setPair = useCallback((p: RunPair) => {
-    setPairState(p);
-    store("studio.pair", p);
-  }, []);
+export function StudioProvider({ children, path }: { children: ReactNode; path: string }) {
+  const [state, setState] = useState<LinkState>(initial);
+  const india = useFetch<PlaceResponse>("/api/places/india").data;
+  const panjim = useFetch<PlaceResponse>("/api/places/panjim").data;
+  const catalogue = useFetch<SolutionsResponse>("/api/solutions").data;
+  const query = useMemo(() => toQuery(state), [state]);
 
-  const previewOn = previewWanted && !!user;
-
+  // the address follows the state; back and forward follow the address
   useEffect(() => {
-    let live = true;
-    setGateLoading(true);
-    api<Gate>("/api/runs/studio/panjim")
-      .then((g) => {
-        if (!live) return;
-        setGate(g);
-        setGateError(null);
-      })
-      .catch((e) => {
-        if (!live) return;
-        setGate(null);
-        setGateError(errorMessage(e));
-      })
-      .finally(() => live && setGateLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [gateTick]);
-
+    if (window.location.search !== query) window.history.replaceState(null, "", window.location.pathname + query);
+    try { window.sessionStorage.setItem(LAST, query); } catch { /* private mode */ }
+  }, [query, path]);
   useEffect(() => {
-    cachedGet<{ places: PlaceSummary[] }>("/api/places").then((r) => setPlaces(r.places)).catch(() => setPlaces([]));
-    cachedGet<PlaceResponse>("/api/places/india").then(setIndia).catch(() => setIndia(null));
-    cachedGet<PlaceResponse>("/api/places/panjim").then(setPanjim).catch(() => setPanjim(null));
+    const back = () => { if (window.location.search.length > 1) setState(fromQuery(window.location.search)); };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
   }, []);
 
-  useEffect(() => {
-    if (!previewOn) {
-      setAllRuns([]);
-      return;
-    }
-    let live = true;
-    api<{ runs: RunSummary[] }>("/api/runs?place=panjim&limit=200")
-      .then((r) => live && setAllRuns([...r.runs].sort((a, b) => b.created_at.localeCompare(a.created_at))))
-      .catch(() => live && setAllRuns([]));
-    return () => {
-      live = false;
-    };
-  }, [previewOn, runsTick]);
-
-  const setPreview = useCallback((on: boolean) => {
-    setPreviewWanted(on);
-    try {
-      window.sessionStorage.setItem(PREVIEW_KEY, on ? "1" : "0");
-    } catch {
-      /* private mode */
-    }
-  }, []);
-
-  const runs = useMemo(() => {
-    const out: Partial<Record<Hazard, RunSummary>> = {};
-    if (previewOn) {
-      for (const r of allRuns) {
-        const h = r.plan.scenario.hazard;
-        if (r.status === "ok" && r.result && r.plan.scenario.solution_set.id === "do-nothing" && !out[h]) out[h] = r;
-      }
-    }
-    // the gate's signed-off runs win over anything unsigned
-    for (const h of HAZARDS) if (gate?.runs?.[h]) out[h] = gate.runs[h];
-    return out;
-  }, [gate, previewOn, allRuns]);
-
-  const modelled = Object.keys(runs).length > 0;
-  const reason = gateError ? `the API is unreachable (${gateError})` : (gate?.reason ?? (gateLoading ? "checking the model chain…" : "no signed-off run yet"));
-  const firstHazard = HAZARDS.find((h) => runs[h]);
-  const run = runs[hazard] ?? (firstHazard ? (runs[firstHazard] ?? null) : null);
+  const setScenario = useCallback((patch: Partial<ScenarioChoice>) => setState((s) => ({ ...s, scenario: { ...s.scenario, ...patch } })), []);
+  const setSolutionSet = useCallback((set: SolutionSet) => setState((s) => ({ ...s, set: set.placements.length ? set : DO_NOTHING })), []);
+  const setHood = useCallback((hood: string | null) => setState((s) => ({ ...s, hood })), []);
+  const setSides = useCallback((p: Partial<{ a: Side; b: Side | null }>) => setState((s) => ({ ...s, ...p })), []);
+  const open = useCallback((q: string) => setState(fromQuery(q)), []);
 
   const value = useMemo<StudioState>(
-    () => ({
-      user,
-      gate,
-      gateError,
-      gateLoading,
-      refreshGate: () => setGateTick((t) => t + 1),
-      places,
-      india,
-      panjim,
-      previewOn,
-      previewWanted,
-      setPreview,
-      runs,
-      allRuns,
-      refreshRuns: () => setRunsTick((t) => t + 1),
-      modelled,
-      reason,
-      hazard,
-      setHazard,
-      run,
-      scenario,
-      setScenario,
-      solutionSet,
-      setSolutionSet,
-      pair,
-      setPair,
-      selectedZone,
-      setSelectedZone
-    }),
-    [user, gate, gateError, gateLoading, places, india, panjim, previewOn, previewWanted, setPreview, runs, allRuns, modelled, reason, hazard, run, scenario, solutionSet, pair, selectedZone]
+    () => ({ india, panjim, catalogue, scenario: state.scenario, setScenario, solutionSet: state.set, setSolutionSet, hood: state.hood, setHood, sides: { a: state.a, b: state.b }, setSides, open, query }),
+    [india, panjim, catalogue, state, setScenario, setSolutionSet, setHood, setSides, open, query]
   );
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
 }
@@ -267,32 +161,16 @@ export function useStudio(): StudioState {
   return s;
 }
 
-/** A run is unsigned when its chain is not signed off or it is stale: shown only in admin preview, always chipped. */
-export function isUnsigned(run: RunSummary | RunRecord | null | undefined): boolean {
-  return !!run && (!run.chain_signed_off || run.stale);
-}
-
-/** The run's flood extent (headline event, central bound). studio=1 whenever the run is signed off: the API refuses anything else. */
-export function useExtent(run: RunSummary | null, previewOn: boolean): Fetched<ExtentResponse> {
-  const path = run && run.status === "ok" ? (isUnsigned(run) ? (previewOn ? `/api/runs/${run.id}/extent` : null) : `/api/runs/${run.id}/extent?studio=1`) : null;
-  return useFetch<ExtentResponse>(path);
-}
-
-/** Per-zone aggregates over the placeholder ward zones: admin preview only (the zones are admin-only until the CCP shapefile). */
-export function useZones(run: RunSummary | null, previewOn: boolean): Fetched<ZonesResponse> {
-  const path = previewOn && run && run.status === "ok" ? `/api/runs/${run.id}/zones?admin=1&layer=ward_zones${isUnsigned(run) ? "" : "&studio=1"}` : null;
-  return useFetch<ZonesResponse>(path);
-}
-
-/** A run with the Meta Mind's reading (text and references; never numbers of its own). */
-export function useRunDetail(id: string | null): Fetched<{ run: RunRecord; outlay: Outlay }> {
-  return useFetch<{ run: RunRecord; outlay: Outlay }>(id ? `/api/runs/${id}?cells=0` : null);
-}
-
-/** Headline return period and horizon of a run, for legends and chips. */
-export function runEventLabel(run: RunSummary | null): string {
-  if (!run) return "";
-  const rps = run.plan.scenario.return_periods;
-  const rp = run.result?.headline_return_period ?? rps[rps.length - 1];
-  return `1-in-${rp} · ${run.plan.scenario.horizon}`;
+/** Which scenario choices matter for a hazard: the rest is not offered. */
+export const uses = {
+  chance: (s: ScenarioChoice) => s.hazard !== "slr",
+  year: (s: ScenarioChoice) => s.hazard !== "landslide",
+  pathway: (s: ScenarioChoice) => s.hazard !== "landslide" && s.year > 2025,
+  bunds: (s: ScenarioChoice) => ["surge", "flood", "compound", "slr"].includes(s.hazard),
+  mala: (s: ScenarioChoice) => s.hazard === "rain"
+};
+export const chanceLabel = (rp: number) => (rp === 1 ? "Every year" : `1-in-${rp} year`);
+/** "Heavy rain at high tide · 1-in-50 year · 2050 · SSP2-4.5" */
+export function scenarioLabel(s: ScenarioChoice): string {
+  return [STUDIO_HAZARD_LABEL[s.hazard], uses.chance(s) ? chanceLabel(s.rp) : null, uses.year(s) ? String(s.year) : null, uses.pathway(s) ? PATHWAY_LABEL[s.pathway] : null, uses.bunds(s) && s.bundsFailed ? "khazan bunds failed" : null, uses.mala(s) && s.mala !== "working" ? (s.mala === "stopped" ? "Mala pumps stopped" : "Mala before 2023") : null].filter(Boolean).join(" · ");
 }

@@ -165,7 +165,7 @@ function safe<T>(fn: () => T): T | undefined {
 }
 
 /** Draw order of the studio's sources, bottom to top (a prefix such as "a-" names the map, not the order). */
-const Z_ORDER = ["talukas", "frame", "zones", "khazans", "crz", "extent", "city", "bunds"];
+const Z_ORDER = ["talukas", "frame", "zones", "catchments", "slope", "vulnerability", "people", "roads", "buildings", "khazans", "mangroves", "crz", "extent", "slr", "footprints", "city", "bunds", "frontages", "tracks"];
 const stacks = new WeakMap<MLMap, Map<string, string[]>>();
 
 /** Keep the sources in Z_ORDER whatever order their data arrived: move every known layer to the top, lowest rank first. */

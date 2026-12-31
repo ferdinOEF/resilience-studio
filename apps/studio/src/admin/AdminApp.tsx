@@ -1,4 +1,4 @@
-/** Admin routes. Everything under /admin needs a session; without one the sign-in page shows inside the same layout. */
+/** Admin routes. The pilot opens admin to everyone; there is no sign-in page. */
 import { useEffect, useRef } from "react";
 import { matchPath, navigate } from "../router";
 import { useSession } from "../session";
@@ -12,14 +12,13 @@ import { RegistryTable } from "./RegistryTable";
 import { RightRail } from "./RightRail";
 import { RunPage } from "./RunPage";
 import { RunsList } from "./RunsList";
-import { SignIn } from "./SignIn";
 import { SignOffQueue } from "./SignOffQueue";
 
 export function AdminApp({ path }: { path: string }) {
-  const { user, loading } = useSession();
+  const { user, loading, refresh } = useSession();
   const clean = path.replace(/\/+$/, "") || "/";
 
-  const redirectTo = clean === "/admin" ? "/admin/registry" : clean === "/admin/sign-in" && user ? "/admin/registry" : null;
+  const redirectTo = clean === "/admin" || clean === "/admin/sign-in" ? "/admin/registry" : null;
   useEffect(() => {
     if (redirectTo) navigate(redirectTo, { replace: true });
   }, [redirectTo]);
@@ -37,14 +36,16 @@ export function AdminApp({ path }: { path: string }) {
   if (loading) {
     return (
       <AdminLayout active={null}>
-        <div className="muted">Checking session…</div>
+        <div className="muted">Opening admin</div>
       </AdminLayout>
     );
   }
   if (!user) {
     return (
       <AdminLayout active={null}>
-        <SignIn />
+        <h1 className="adm-title">Admin did not open</h1>
+        <p className="muted">The studio could not be reached. Check your connection, then try again.</p>
+        <button type="button" className="btn" onClick={() => void refresh()}>Try again</button>
       </AdminLayout>
     );
   }

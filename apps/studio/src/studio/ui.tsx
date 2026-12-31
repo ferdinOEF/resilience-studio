@@ -1,6 +1,7 @@
-/** Small shared pieces of the studio views: segmented controls, layer rows, stat tiles, chips, legends, the not-modelled notice. */
+/** Small shared pieces of the studio views: segmented controls, layer rows, stat tiles, chips, legends. */
 import type { ReactNode } from "react";
 import type { Bounds, RunSummary } from "../admin/types";
+import { Link } from "../router";
 import { RISK_CLASS_LABEL } from "./types";
 
 export const DASH = "—";
@@ -28,60 +29,46 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
   );
 }
 
-export function CheckRow({ label, tag, checked, onChange, disabled, hint }: { label: string; tag?: string; checked: boolean; onChange?: (v: boolean) => void; disabled?: boolean; hint?: string }) {
+export function CheckRow({ label, checked, onChange, hint, swatch }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string | null; swatch?: string }) {
   return (
-    <label className={`layer-row${disabled ? " is-disabled" : ""}`} title={hint}>
-      <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
+    <label className="layer-row">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="layer-row-text">
         <span className="layer-row-label">{label}</span>
-        {disabled && hint ? <span className="layer-row-hint">{hint}</span> : null}
+        {checked && hint ? <span className="layer-row-hint">{hint}</span> : null}
       </span>
-      {tag ? <span className={`src-tag src-${tag}`}>{tag}</span> : null}
+      {swatch ? <span className="swatch" style={{ background: swatch }} /> : null}
     </label>
   );
 }
 
-export function RadioRow({ name, label, value, current, onChange, hint, disabled }: { name: string; label: string; value: string; current: string; onChange: (v: string) => void; hint?: string; disabled?: boolean }) {
+export function RadioRow({ name, label, value, current, onChange }: { name: string; label: string; value: string; current: string; onChange: (v: string) => void }) {
   return (
-    <label className={`layer-row${disabled ? " is-disabled" : ""}`} title={hint}>
-      <input type="radio" name={name} value={value} checked={current === value} disabled={disabled} onChange={() => onChange(value)} />
-      <span className="layer-row-text">
-        <span className="layer-row-label">{label}</span>
-        {hint && disabled ? <span className="layer-row-hint">{hint}</span> : null}
-      </span>
+    <label className="layer-row">
+      <input type="radio" name={name} value={value} checked={current === value} onChange={() => onChange(value)} />
+      <span className="layer-row-text"><span className="layer-row-label">{label}</span></span>
     </label>
   );
 }
 
-export function StatTile({ label, value, sub, unsigned }: { label: string; value: ReactNode; sub?: ReactNode; unsigned?: boolean }) {
+export function StatTile({ label, value, sub, title }: { label: string; value: ReactNode; sub?: ReactNode; title?: string }) {
   return (
-    <div className="stat">
+    <div className="stat" title={title}>
       <div className="stat-label">{label}</div>
       <div className="stat-num">{value}</div>
-      {sub || unsigned ? (
-        <div className="stat-sub">
-          {sub}
-          {unsigned ? <UnsignedChip /> : null}
-        </div>
-      ) : null}
+      {sub ? <div className="stat-sub">{sub}</div> : null}
     </div>
   );
 }
 
-export function UnsignedChip() {
-  return (
-    <span className="chip chip-unsigned" title="From a run whose chain is not signed off, or that is stale: admin preview only">
-      unsigned
-    </span>
-  );
+export function RiskChip({ cls }: { cls: 1 | 2 | 3 | 4 }) {
+  return <span className={`chip chip-risk-${cls}`}>{RISK_CLASS_LABEL[cls]}</span>;
 }
 
-export function RiskChip({ cls, rank }: { cls: 1 | 2 | 3 | 4; rank?: boolean }) {
-  return (
-    <span className={`chip chip-risk-${cls}`} title={rank ? "rank class among zones, not a sourced rating" : undefined}>
-      {RISK_CLASS_LABEL[cls]}
-    </span>
-  );
+/** Shown while the model works on a new answer; the last one stays on screen. */
+export function Updating({ on, error }: { on: boolean; error?: string | null }) {
+  if (error) return <div className="notice small updating-error" role="status">{error}</div>;
+  return <div className={`updating${on ? " is-on" : ""}`} role="status" aria-live="polite">{on ? "Updating" : ""}</div>;
 }
 
 export function Legend({ title, children, className }: { title: ReactNode; children?: ReactNode; className?: string }) {
@@ -119,51 +106,30 @@ export function GreyNote({ title, children, className }: { title?: ReactNode; ch
   );
 }
 
-/** The one calm notice a view shows when the place is not modelled; numbers elsewhere just read "—". */
-export function NotModelledNotice({ reason, compact }: { reason: string; compact?: boolean }) {
-  return (
-    <div className={`nm-notice${compact ? " is-compact" : ""}`}>
-      <div className="nm-title">Not yet modelled</div>
-      <div className="nm-body">
-        Panjim is not yet modelled to the studio standard: {reason}. Results appear once the chain is calibrated against a supplied event and signed off.
-      </div>
-    </div>
-  );
-}
-
-/** A quantity with its three bounds: central large, low–high beside it; "—" when there is none. */
-export function BoundValue({ v, fmt, unsigned }: { v: Bounds | null | undefined; fmt: (n: number) => string; unsigned?: boolean }) {
+/** A quantity with its range: central large, low to high beside it. */
+export function BoundValue({ v, fmt }: { v: Bounds | null | undefined; fmt: (n: number) => string }) {
   if (!v) return <span className="num-dash">{DASH}</span>;
   return (
-    <span className="bv" title={`low ${fmt(v.low)} · central ${fmt(v.central)} · high ${fmt(v.high)}`}>
+    <span className="bv">
       <span className="bv-central">{fmt(v.central)}</span>
-      <span className="bv-range">
-        {fmt(Math.min(v.low, v.high))}–{fmt(Math.max(v.low, v.high))}
-      </span>
-      {unsigned ? <UnsignedChip /> : null}
+      <span className="bv-range">{fmt(Math.min(v.low, v.high))} to {fmt(Math.max(v.low, v.high))}</span>
     </span>
   );
 }
 
-/** Evidence under the numbers: which registry levels the run used and whether every entry was approved. */
-export function EvidenceLine({ run }: { run: RunSummary | null }) {
-  if (!run) return null;
-  const by: Record<string, number> = {};
-  let unapproved = 0;
-  for (const v of run.registry_versions) {
-    by[v.level_used] = (by[v.level_used] ?? 0) + 1;
-    if (v.status !== "approved") unapproved++;
-  }
-  const levels = ["site", "city", "state", "national", "global"].filter((l) => by[l]).map((l) => `${by[l]} ${l}`);
-  return (
-    <div className="evidence-line">
-      Registry: {run.registry_versions.length} entries · level used: {levels.join(" · ") || "—"} · {unapproved ? <span className="hint-warn">{unapproved} not approved</span> : "all approved"}
-      {" · "}
-      <span className="mono">{run.id}</span>
-    </div>
-  );
+/** Every number leads back to the run behind it. */
+export function RunLink({ run, children = "How this was worked out" }: { run: RunSummary | null | undefined; children?: ReactNode }) {
+  return run ? <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="small">{children} →</Link> : null;
 }
 
-export function fmtSetting(s: string): string {
-  return s.replace(/_/g, " ");
+export function costText(c: { low: number; high: number } | null | undefined): string {
+  if (!c) return DASH;
+  const cr = c.high >= 1e7, k = cr ? 1e7 : 1e5;
+  const f = (n: number) => { const v = n / k; return v >= 100 ? Math.round(v).toLocaleString("en-IN") : v >= 10 ? String(Math.round(v)) : v >= 0.1 ? v.toFixed(1) : v.toFixed(2); };
+  return `₹${f(c.low)} to ${f(c.high)} ${cr ? "crore" : "lakh"}`;
+}
+export function yearsText(y: [number, number] | undefined): string {
+  if (!y) return DASH;
+  if (y[1] <= 1) return "under 1 year";
+  return y[0] === y[1] ? `${y[0]} years` : `${y[0] < 1 ? "under 1" : y[0]} to ${y[1]} years`;
 }

@@ -181,7 +181,7 @@ export function RunPage({ id }: { id: string }) {
                 {c.summary ? <GroundingChip grounding={c.summary.grounding} /> : null}
                 <span className={`chip chain-status chain-status-${c.status.replace(" ", "-")}`}>{c.status}</span>
               </div>
-              {c.calibrationAtRun ? <div className="small muted">{c.calibrationAtRun.replace("_", " ")} at run time</div> : null}
+              
             </button>
           </div>
         ))}
@@ -231,7 +231,7 @@ export function RunPage({ id }: { id: string }) {
               ))}
               {outlay.references.length === 0 ? <li className="muted">Nothing to reference: the run did not complete.</li> : null}
             </ul>
-            {outlay.proposals.length ? <div className="small muted">{outlay.proposals.length} proposals for the sign-off queue.</div> : null}
+            {outlay.proposals.length ? <div className="small muted">{outlay.proposals.length} proposals for the review queue.</div> : null}
           </>
         ) : (
           <div className="muted">Loading…</div>

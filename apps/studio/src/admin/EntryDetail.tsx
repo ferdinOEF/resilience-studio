@@ -13,10 +13,10 @@ import { Evidence, fmtAny, fmtDate, fmtRange, fmtValue, GROUNDING_LABEL, SOURCE_
 const CODE_HINT: Record<string, string> = {
   two_person: "Two-person rule: the reviewer must differ from the author.",
   no_source: "No source, no save: a citation and a source type are required.",
-  read_only: "The registry is read-only: no database is connected.",
+  read_only: "The registry is read-only: changes are switched off here.",
   bad_state: "The version is not in a state that allows this action.",
   forbidden: "Your role cannot do this.",
-  unauthenticated: "Sign in again."
+  unauthenticated: "Reload the page and try again."
 };
 
 /** The version the page opens on: approved, else the latest in review, else the latest draft, else the latest. */
@@ -360,7 +360,6 @@ export function EntryDetail({ id }: { id: string }) {
                         {busy === "Rejected" ? "Rejecting…" : "Reject"}
                       </button>
                     </div>
-                    {user && user.email === v.author ? <div className="small hint-warn">You authored this version; the two-person rule will refuse your approval.</div> : null}
                   </>
                 ) : null}
               </div>

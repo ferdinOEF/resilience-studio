@@ -4,10 +4,10 @@
  */
 import type { Bounds, CalibrationStatus, Hazard, Horizon, Pathway, RunStatus } from "./types";
 
-export const HAZARD_LABEL: Record<Hazard, string> = { surge: "storm surge", flood: "river flood", compound: "compound", rain: "rain at high tide" };
+export const HAZARD_LABEL: Record<Hazard, string> = { rain: "Heavy rain at high tide", surge: "Cyclone surge", flood: "River flood", compound: "Surge and river flood", slr: "Sea-level rise", landslide: "Landslide" };
 export const HORIZON_LABEL: Record<Horizon, string> = { today: "today", "2050": "2050", "2100": "2100" };
 export const PATHWAY_LABEL: Record<Pathway, string> = { ssp126: "SSP1-2.6", ssp245: "SSP2-4.5", ssp585: "SSP5-8.5" };
-export const CALIBRATION_LABEL: Record<CalibrationStatus, string> = { uncalibrated: "uncalibrated", calibrated: "calibrated", signed_off: "signed off" };
+export const CALIBRATION_LABEL: Record<CalibrationStatus, string> = { no_event_recorded: "No event recorded", calibrated: "calibrated", signed_off: "signed off" };
 
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 const crore = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -57,13 +57,13 @@ export function RunStatusChip({ status }: { status: RunStatus }) {
   return <span className={`chip ${cls}`}>{status}</span>;
 }
 export function SignedOffChip({ signedOff, short }: { signedOff: boolean; short?: boolean }) {
-  return <span className={`chip ${signedOff ? "chip-status-approved" : "chip-status-draft"}`}>{signedOff ? (short ? "signed off" : "chain signed off") : short ? "not signed off" : "chain not signed off"}</span>;
+  return <span className={`chip ${signedOff ? "chip-status-approved" : "chip-status-draft"}`}>{signedOff ? (short ? "signed off" : "chain signed off") : short ? "in use" : "in use for planning"}</span>;
 }
 export function StaleChip({ stale }: { stale: boolean }) {
-  return stale ? <span className="chip chip-stale">stale</span> : null;
+  return stale ? <span className="chip chip-stale">uses an older value</span> : null;
 }
 export function CalibrationChip({ status }: { status: CalibrationStatus }) {
-  const cls = status === "signed_off" ? "chip-status-approved" : status === "calibrated" ? "chip-level" : "chip-ground-placeholder";
+  const cls = status === "signed_off" ? "chip-status-approved" : status === "calibrated" ? "chip-level" : "chip-ground-reasoned";
   return <span className={`chip ${cls}`}>{CALIBRATION_LABEL[status]}</span>;
 }
 

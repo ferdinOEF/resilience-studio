@@ -1,65 +1,49 @@
 /**
- * The studio (user side): one map-first layout at State, City and Ward scale, plus Scenarios, Solutions and Policy.
- * Routes: / → /risk/city; /risk/state, /risk/city, /risk/ward, /scenarios, /solutions, /policy. The admin side lives
- * under /admin (Root.tsx). Everything shown here passes the gate in studio/data.tsx.
+ * The studio: one map-first layout at State, City and Neighbourhood scale, plus Scenarios, Solutions, Policy and the
+ * printable brief. The admin side lives under /admin (Root.tsx).
  */
 import { useEffect } from "react";
 import { navigate } from "./router";
-import { SessionProvider } from "./session";
+import { Brief } from "./studio/Brief";
 import { StudioProvider } from "./studio/data";
 import { Policy } from "./studio/Policy";
-import { RiskCity } from "./studio/RiskCity";
+import { RiskPlace } from "./studio/RiskPlace";
 import { RiskState } from "./studio/RiskState";
-import { RiskWard } from "./studio/RiskWard";
 import { Scenarios } from "./studio/Scenarios";
 import { Solutions } from "./studio/Solutions";
-import { Layout } from "./studio/Shell";
 
-export const STUDIO_PATHS = ["/", "/index.html", "/risk", "/risk/state", "/risk/city", "/risk/ward", "/scenarios", "/solutions", "/policy"];
+const HOME = "/risk/city";
+/** older addresses keep working */
+const REDIRECT: Record<string, string> = { "/": HOME, "/index.html": HOME, "/risk": HOME, "/risk/ward": "/risk/neighbourhood" };
+export const STUDIO_PATHS = [...Object.keys(REDIRECT), "/risk/state", "/risk/city", "/risk/neighbourhood", "/scenarios", "/solutions", "/policy", "/brief"];
+const clean = (path: string) => path.replace(/\/+$/, "") || "/";
 
 export function isStudioPath(path: string): boolean {
-  const clean = path.replace(/\/+$/, "") || "/";
-  return STUDIO_PATHS.includes(clean);
+  return STUDIO_PATHS.includes(clean(path));
 }
 
 function Routes({ path }: { path: string }) {
-  const clean = path.replace(/\/+$/, "") || "/";
-  const redirect = clean === "/" || clean === "/index.html" || clean === "/risk" ? "/risk/city" : null;
+  const p = clean(path);
+  const redirect = REDIRECT[p] ?? null;
   useEffect(() => {
-    if (redirect) navigate(redirect, { replace: true });
+    if (redirect) navigate(redirect + window.location.search, { replace: true });
   }, [redirect]);
   if (redirect) return null;
-  switch (clean) {
-    case "/risk/state":
-      return <RiskState />;
-    case "/risk/city":
-      return <RiskCity />;
-    case "/risk/ward":
-      return <RiskWard />;
-    case "/scenarios":
-      return <Scenarios />;
-    case "/solutions":
-      return <Solutions />;
-    case "/policy":
-      return <Policy />;
-    default:
-      return (
-        <Layout view="risk" scale={null}>
-          <div style={{ padding: 28 }}>
-            <h1 className="page-title">Not found</h1>
-            <p className="muted">There is nothing at {clean}.</p>
-          </div>
-        </Layout>
-      );
+  switch (p) {
+    case "/risk/state": return <RiskState />;
+    case "/risk/neighbourhood": return <RiskPlace key="n" scale="neighbourhood" />;
+    case "/scenarios": return <Scenarios />;
+    case "/solutions": return <Solutions />;
+    case "/policy": return <Policy />;
+    case "/brief": return <Brief />;
+    default: return <RiskPlace key="c" scale="city" />;
   }
 }
 
 export function App({ path }: { path: string }) {
   return (
-    <SessionProvider>
-      <StudioProvider>
-        <Routes path={path} />
-      </StudioProvider>
-    </SessionProvider>
+    <StudioProvider path={path}>
+      <Routes path={path} />
+    </StudioProvider>
   );
 }

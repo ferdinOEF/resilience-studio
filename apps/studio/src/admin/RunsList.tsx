@@ -3,16 +3,18 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError, api, canPropose, errorMessage } from "../api";
 import { Link, navigate } from "../router";
 import { useSession } from "../session";
+import { useFetch } from "../studio/data";
+import type { SolutionsResponse } from "../studio/types";
 import { fmtDate } from "./format";
 import { refreshCounts, setRunsCount } from "./counts";
 import { fmtDuration, fmtRps, HAZARD_LABEL, HORIZON_LABEL, PATHWAY_LABEL, RunStatusChip, SignedOffChip, StaleChip } from "./numbers";
 import { HAZARDS, HORIZONS, PATHWAYS, RETURN_PERIODS, type Hazard, type Horizon, type Outlay, type Pathway, type ReturnPeriod, type RunSummary } from "./types";
 
 const CODE_HINT: Record<string, string> = {
-  read_only: "Runs need a database: none is connected to this deployment.",
+  read_only: "Runs are switched off on this copy of the studio.",
   invalid: "The scenario did not pass the schema.",
   forbidden: "Your role cannot request runs.",
-  unauthenticated: "Sign in again."
+  unauthenticated: "Reload the page and try again."
 };
 
 export function runHref(id: string): string {
@@ -73,7 +75,7 @@ export function RunsList() {
             <th>Status</th>
             <th className="num">Steps</th>
             <th className="num">Hand-offs failed</th>
-            <th>Gate</th>
+            <th>Use</th>
             <th className="num">Duration</th>
           </tr>
         </thead>
@@ -117,7 +119,7 @@ export function RunsList() {
           {runs && runs.length === 0 ? (
             <tr>
               <td colSpan={9} className="muted" style={{ textAlign: "center", padding: 24 }}>
-                No runs yet{canPropose(user) ? ": start one with New run" : ""}.
+                No runs so far{canPropose(user) ? ": start one with New run" : ""}.
               </td>
             </tr>
           ) : null}
@@ -136,13 +138,18 @@ export function RunsList() {
 
 /* ---------------------------------------------------------------- new run */
 
-const SOLUTION_SET = { id: "do-nothing", label: "do nothing (today's measures)", placements: [] as unknown[] };
+const TODAY = { id: "do-nothing", label: "Today's measures only", placements: [] as unknown[] };
 
 function NewRunPanel({ onDone }: { onDone: () => void }) {
   const [hazard, setHazard] = useState<Hazard>("compound");
   const [rps, setRps] = useState<ReturnPeriod[]>([...RETURN_PERIODS]);
   const [horizon, setHorizon] = useState<Horizon>("today");
   const [pathway, setPathway] = useState<Pathway>("ssp245");
+  const [setId, setSetId] = useState("do-nothing");
+  const [bunds, setBunds] = useState(false);
+  const packages = useFetch<SolutionsResponse>("/api/solutions").data?.packages ?? [];
+  const pack = packages.find((p) => p.id === setId);
+  const SOLUTION_SET = pack ? { id: pack.id, label: pack.name, placements: pack.placements as unknown[] } : TODAY;
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
@@ -157,7 +164,7 @@ function NewRunPanel({ onDone }: { onDone: () => void }) {
     }
     setBusy(true);
     setError(null);
-    const scenario = { place: "panjim", hazard, return_periods: rps, horizon, pathway, solution_set: SOLUTION_SET };
+    const scenario = { place: "panjim", hazard, return_periods: rps, horizon, pathway, bunds_failed: bunds, solution_set: SOLUTION_SET };
     const q = question.trim() || `${HAZARD_LABEL[hazard]} at RP ${rps.join("/")}, ${horizon} ${PATHWAY_LABEL[pathway]}, ${SOLUTION_SET.label}`;
     try {
       const r = await api<{ run: RunSummary; outlay: Outlay }>("/api/runs", { method: "POST", json: { question: q, scenario } });
@@ -226,9 +233,14 @@ function NewRunPanel({ onDone }: { onDone: () => void }) {
         </div>
         <div className="field">
           <label htmlFor="nr-solution">Solution set</label>
-          <div id="nr-solution" className="input is-static" title="Phase 1: the baseline only; placements come with the Solutions view">
-            {SOLUTION_SET.label}
-          </div>
+          <select id="nr-solution" className="select" value={setId} onChange={(e) => setSetId(e.target.value)}>
+            <option value="do-nothing">{TODAY.label}</option>
+            {packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <span className="field-label">Khazan bunds</span>
+          <label className="check check-row"><input type="checkbox" checked={bunds} onChange={(e) => setBunds(e.target.checked)} /> Bunds have failed</label>
         </div>
         <div className="field span2">
           <label htmlFor="nr-question">Question</label>
@@ -254,7 +266,7 @@ function NewRunPanel({ onDone }: { onDone: () => void }) {
         <button type="button" className="btn" onClick={onDone} disabled={busy}>
           Cancel
         </button>
-        <span className="small muted">Phase 1 runs the ported chain in-process: water level → damage → people → loss, three bounds per return period.</span>
+        <span className="small muted">Water level, then damage, people and loss, each with a low, central and high estimate.</span>
       </div>
     </form>
   );

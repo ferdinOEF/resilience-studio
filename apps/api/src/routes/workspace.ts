@@ -14,6 +14,8 @@ const Comparison = z.object({
   name: z.string().trim().min(1, "give it a name").max(80),
   a: ScenarioSchema,
   b: ScenarioSchema,
+  /** the studio address that reopens this comparison (query part only) */
+  link: z.string().max(6000).regex(/^\?[A-Za-z0-9=&_.,:~!%+*'()-]*$/, "that link cannot be saved").optional(),
   /** the headline numbers when it was saved, for the list */
   digest: z.object({ people_a: z.number(), people_b: z.number(), damage_a: z.number(), damage_b: z.number() }).optional()
 });
