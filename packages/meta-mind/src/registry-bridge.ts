@@ -3,8 +3,9 @@
  * seeded from; at run time the chain reads the registry (resolved for the place, local overrides national) and the run
  * records every version it used. An approved registry edit therefore changes the next run, and the old run goes stale.
  */
-import { DAMAGE as DAMAGE_DATA, DEFAULT_RP, hazardParamsAt, modelContext, SLR, SOLUTION_BY_ID, type Bound, type DamageModel, type HazardValues, type ModelContext, type Param, type ReturnPeriod, type SlrInput, type SolutionDef } from "@resilience/core";
+import { AREA, BASELINE_MEASURES, composeMeasures, LANDSLIDE, OVERFLOW, DAMAGE as DAMAGE_DATA, DEFAULT_RP, type ComposedMeasures, type LandslideParams, hazardParamsAt, modelContext, SLR, SOLUTION_BY_ID, type Bound, type DamageModel, type HazardValues, type ModelContext, type Param, type ReturnPeriod, type SlrInput, type SolutionDef } from "@resilience/core";
 import type { Resolved } from "@resilience/registry";
+import type { ScenarioSpec } from "./types";
 
 export type ResolvedMap = Map<string, Resolved>;
 
@@ -93,6 +94,40 @@ export function slrFromRegistry(resolved: ResolvedMap, horizon: "today" | "2050"
   return { central: c, lowRise: lo, highRise: hi };
 }
 
+/** Sea-level rise in a given year: straight lines between today (2025, no rise), 2050 and 2100. */
+export function slrInYear(resolved: ResolvedMap, year: number, pathway: "ssp126" | "ssp245" | "ssp585", used: Set<string>): SlrInput {
+  const y = Math.min(2100, Math.max(2025, year));
+  const zero: SlrInput = { central: 0, lowRise: 0, highRise: 0 };
+  if (y === 2025) return zero;
+  const mid = slrFromRegistry(resolved, "2050", pathway, used);
+  const [a, b, t] = y <= 2050 ? [zero, mid, (y - 2025) / 25] : [mid, slrFromRegistry(resolved, "2100", pathway, used), (y - 2050) / 50];
+  const mix = (k: keyof SlrInput) => a[k] + (b[k] - a[k]) * t;
+  return { central: mix("central"), lowRise: mix("lowRise"), highRise: mix("highRise") };
+}
+export const slrForScenario = (resolved: ResolvedMap, s: Pick<ScenarioSpec, "horizon" | "pathway" | "year">, used: Set<string>): SlrInput =>
+  s.year !== undefined ? slrInYear(resolved, s.year, s.pathway, used) : slrFromRegistry(resolved, s.horizon, s.pathway, used);
+
+const AREA_PATH = `areas.${AREA.id}`;
+/** The measures in force for a scenario: today's (with registry sizes and condition, minus what the scenario switches off) plus the solution set. */
+export function measuresFor(resolved: ResolvedMap, s: ScenarioSpec, used: Set<string>): ComposedMeasures {
+  const existing: Record<string, Record<string, number>> = {};
+  for (const p of BASELINE_MEASURES) for (const k of Object.keys(p.params)) {
+    const id = `${AREA_PATH}.rain.existingMeasures.${p.id}.params.${k}`;
+    const v = scalar(resolved.get(id));
+    if (v) { used.add(id); (existing[p.id] ??= {})[k] = v.value; }
+  }
+  const cid = `${AREA_PATH}.existingCondition.khazan`;
+  const cond = scalar(resolved.get(cid));
+  if (cond) used.add(cid);
+  return composeMeasures(s.solution_set.placements, { mala: s.mala, without: s.without, existing, khazanCondition: cond?.value });
+}
+
+export function landslideFromRegistry(resolved: ResolvedMap, used: Set<string>): LandslideParams {
+  const out = { ...LANDSLIDE } as LandslideParams;
+  for (const k of Object.keys(out) as (keyof LandslideParams)[]) if (typeof out[k] === "object") out[k] = patchParam(out[k], resolved.get(`landslide.${k}`), used, `landslide.${k}`);
+  return out;
+}
+
 export interface EngineInputs {
   context: ModelContext;
   slr: SlrInput;
@@ -105,8 +140,12 @@ export function engineInputsFromRegistry(resolved: ResolvedMap, rp: ReturnPeriod
   const used = new Set<string>();
   const params = hazardParamsFromRegistry(resolved, rp, used);
   const base = modelContext({}, rp);
+  const weirId = `${AREA_PATH}.rain.overflow.weirCoefficient`;
+  const weir = scalar(resolved.get(weirId));
+  if (weir) used.add(weirId);
   const context: ModelContext = {
     ...base,
+    overflow: { ...OVERFLOW, weirCoefficient: weir?.value ?? OVERFLOW.weirCoefficient },
     solutions: solutionsFromRegistry(resolved, used),
     damage: damageFromRegistry(resolved, used),
     hazard: hazardValuesAt(params, "central"),

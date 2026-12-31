@@ -13,7 +13,7 @@ export interface SignOffStore {
 }
 
 export class MemorySignOffStore implements SignOffStore {
-  private items = new Map<string, SignOffItem>();
+  protected items = new Map<string, SignOffItem>();
   async insert(item: SignOffItem) {
     this.items.set(item.id, item);
   }
@@ -40,7 +40,8 @@ export class SignOffError extends Error {
 }
 
 export class SignOffQueue {
-  constructor(private store: SignOffStore) {}
+  /** `allowSelf`: in the open pilot everyone shares one user, who may decide its own proposals */
+  constructor(private store: SignOffStore, private allowSelf = false) {}
 
   async propose(input: SignOffItemInput): Promise<SignOffItem> {
     if (!input.title || !input.reasoning) throw new SignOffError("a proposal needs a title and its reasoning", "invalid");
@@ -53,7 +54,7 @@ export class SignOffQueue {
     const item = await this.store.get(id);
     if (!item) throw new SignOffError(`${id} not found`, "not_found");
     if (item.status !== "pending") throw new SignOffError(`${id} is already ${item.status}`, "bad_state");
-    if (!by || by === item.proposed_by) throw new SignOffError("Two-person rule: the decider must differ from the proposer", "two_person");
+    if (!by || (by === item.proposed_by && !this.allowSelf)) throw new SignOffError("Two-person rule: the decider must differ from the proposer", "two_person");
     if (decision === "rejected" && !note) throw new SignOffError("a rejection needs a note", "invalid");
     const next: SignOffItem = { ...item, status: decision, decided_by: by, decided_at: new Date().toISOString(), decision_note: note };
     await this.store.update(next);

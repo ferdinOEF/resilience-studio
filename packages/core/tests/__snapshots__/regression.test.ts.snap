@@ -3,29 +3,29 @@
 exports[`Goa regression scenario: compound 1`] = `
 {
   "impact": {
-    "buildingsWet": 1496,
+    "buildingsWet": 1537,
     "damageInr": [
-      14555373.397629,
-      3546746786.879244,
-      24989273333.60872,
+      24373101.901467,
+      3646139136.790334,
+      25258442762.398575,
     ],
     "peopleAffected": [
-      8.159738,
-      4868.653914,
-      27179.298015,
+      9.326098,
+      4940.393345,
+      27334.347356,
     ],
   },
   "rain": null,
   "risk": {
     "eadInr": [
-      811860.199085,
-      1288342475.559393,
-      7969230934.587576,
+      2072467.262487,
+      1369315968.469479,
+      8143657545.375674,
     ],
     "peoplePerYear": [
-      3.118165,
-      1827.360784,
-      9677.996782,
+      3.435324,
+      1940.072736,
+      9979.518947,
     ],
   },
   "segments": [
@@ -35,70 +35,70 @@ exports[`Goa regression scenario: compound 1`] = `
         "scour",
       ],
       "floodedKm2": [
-        0.00593,
-        0.02372,
-        2.84047,
+        0.002965,
+        0.014825,
+        2.8464,
       ],
       "id": "miramar_caranzalem",
       "wlM": [
-        1.381589,
-        2.030654,
-        4.217643,
+        1.460946,
+        2.090171,
+        4.257321,
       ],
     },
     {
       "bundedKm2": 1.12077,
       "flags": [],
       "floodedKm2": [
-        0.074125,
-        0.987345,
-        1.55959,
+        0.097845,
+        0.99031,
+        1.568485,
       ],
       "id": "panjim_riverfront",
       "wlM": [
-        1.437372,
-        2.180401,
-        4.219363,
+        1.495979,
+        2.224356,
+        4.248667,
       ],
     },
     {
-      "bundedKm2": 1.758245,
+      "bundedKm2": 1.76121,
       "flags": [
         "breached",
       ],
       "floodedKm2": [
         0.03558,
-        2.16445,
+        2.197065,
         2.624025,
       ],
       "id": "st_inez_ribandar",
       "wlM": [
-        1.639235,
-        2.398113,
-        4.250819,
+        1.681496,
+        2.429809,
+        4.271949,
       ],
     },
     {
       "bundedKm2": 0,
       "flags": [],
       "floodedKm2": [
-        0.026685,
-        0.04744,
-        0.26685,
+        0.02965,
+        0.050405,
+        0.27278,
       ],
       "id": "dona_paula",
       "wlM": [
-        1.297,
-        1.792692,
-        4.191604,
+        1.335688,
+        1.871739,
+        4.244302,
       ],
     },
   ],
   "totals": {
     "buildings": {
-      "central": 855,
-      "high": 20,
-      "low": 2889,
+      "central": 880,
+      "high": 39,
+      "low": 2896,
     },
     "population": null,
     "ruralCrzKm2": {
@@ -107,9 +107,9 @@ exports[`Goa regression scenario: compound 1`] = `
       "low": 0.02965,
     },
     "urbanKm2": {
-      "central": 0.109705,
-      "high": 0.020755,
-      "low": 0.661195,
+      "central": 0.10674,
+      "high": 0.026685,
+      "low": 0.67009,
     },
   },
 }
@@ -118,29 +118,29 @@ exports[`Goa regression scenario: compound 1`] = `
 exports[`Goa regression scenario: flood 1`] = `
 {
   "impact": {
-    "buildingsWet": 845,
+    "buildingsWet": 868,
     "damageInr": [
       0,
-      1466134812.376863,
-      21228362251.16463,
+      1569428280.268667,
+      21497304233.370148,
     ],
     "peopleAffected": [
       0,
-      2331.754932,
-      24537.567808,
+      2440.881633,
+      24697.437196,
     ],
   },
   "rain": null,
   "risk": {
     "eadInr": [
       0,
-      63746271.514251,
-      6461228596.915052,
+      71316930.262302,
+      6607664080.889167,
     ],
     "peoplePerYear": [
       0,
-      117.442247,
-      7375.958539,
+      131.200738,
+      7519.184352,
     ],
   },
   "segments": [
@@ -151,46 +151,46 @@ exports[`Goa regression scenario: flood 1`] = `
       ],
       "floodedKm2": [
         0,
-        0.002965,
-        2.707045,
+        0,
+        2.71594,
       ],
       "id": "miramar_caranzalem",
       "wlM": [
-        0.684589,
-        1.333654,
-        3.920643,
+        0.763946,
+        1.393171,
+        3.960321,
       ],
     },
     {
-      "bundedKm2": 1.111875,
+      "bundedKm2": 1.11484,
       "flags": [],
       "floodedKm2": [
         0,
         0.82427,
-        1.479535,
+        1.485465,
       ],
       "id": "panjim_riverfront",
       "wlM": [
-        0.809492,
-        1.520841,
-        3.928123,
+        0.868099,
+        1.564796,
+        3.957427,
       ],
     },
     {
-      "bundedKm2": 1.67226,
+      "bundedKm2": 1.675225,
       "flags": [
         "breached",
       ],
       "floodedKm2": [
         0,
-        1.67819,
-        2.594375,
+        1.70191,
+        2.600305,
       ],
       "id": "st_inez_ribandar",
       "wlM": [
-        0.989275,
-        1.726593,
-        3.957739,
+        1.031536,
+        1.758289,
+        3.978869,
       ],
     },
     {
@@ -198,22 +198,22 @@ exports[`Goa regression scenario: flood 1`] = `
       "flags": [],
       "floodedKm2": [
         0,
-        0,
-        0.234235,
+        0.014825,
+        0.2372,
       ],
       "id": "dona_paula",
       "wlM": [
-        0.6,
-        1.095692,
-        3.894604,
+        0.638688,
+        1.174739,
+        3.947302,
       ],
     },
   ],
   "totals": {
     "buildings": {
-      "central": 532,
+      "central": 538,
       "high": 0,
-      "low": 2747,
+      "low": 2770,
     },
     "population": null,
     "ruralCrzKm2": {
@@ -222,7 +222,7 @@ exports[`Goa regression scenario: flood 1`] = `
       "low": 0.02965,
     },
     "urbanKm2": {
-      "central": 0.068195,
+      "central": 0.06523,
       "high": 0,
       "low": 0.631545,
     },
@@ -371,7 +371,7 @@ exports[`Goa regression scenario: surge 1`] = `
     "damageInr": [
       702963.169698,
       26437076.372445,
-      427601124.856537,
+      427583400.341215,
     ],
     "peopleAffected": [
       4.188787,
@@ -384,7 +384,7 @@ exports[`Goa regression scenario: surge 1`] = `
     "eadInr": [
       35714.442177,
       9320246.242356,
-      317564446.944313,
+      317548389.101128,
     ],
     "peoplePerYear": [
       2.056739,
@@ -399,9 +399,9 @@ exports[`Goa regression scenario: surge 1`] = `
         "scour",
       ],
       "floodedKm2": [
-        0.002965,
-        0.002965,
-        0.002965,
+        0,
+        0,
+        0,
       ],
       "id": "miramar_caranzalem",
       "wlM": [
@@ -469,9 +469,9 @@ exports[`Goa regression scenario: surge 1`] = `
       "low": 0.02372,
     },
     "urbanKm2": {
-      "central": 0.01779,
-      "high": 0.002965,
-      "low": 0.050405,
+      "central": 0.014825,
+      "high": 0,
+      "low": 0.04744,
     },
   },
 }

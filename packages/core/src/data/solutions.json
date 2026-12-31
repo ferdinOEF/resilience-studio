@@ -1,9 +1,9 @@
 {
-  "_readme": "Phase 1 solutions catalog (build spec §3). Each solution lists one or more `effects`; each effect names a generic mechanism `kind` that src/core/effects.ts implements once. No per-solution logic exists anywhere in code. Every numeric parameter carries `grounding` (solid_direct | reasoned_extrapolation | placeholder_needs_calibration), `citations` (ids in citations.json) and/or a `note`. `low`/`high` give the literature range where one exists; `moreProtective` says which end of that range protects more, so the model can report least- and most-protective bounds. `instanceParams` are what a user sets when placing the solution on a segment.",
+  "_readme": "Phase 1 solutions catalog (build spec §3). Each solution lists one or more `effects`; each effect names a generic mechanism `kind` that src/core/effects.ts implements once. No per-solution logic exists anywhere in code. Every numeric parameter carries `grounding` (solid_direct | reasoned_extrapolation | modelling assumption), `citations` (ids in citations.json) and/or a `note`. `low`/`high` give the literature range where one exists; `moreProtective` says which end of that range protects more, so the model can report least- and most-protective bounds. `instanceParams` are what a user sets when placing the solution on a segment.",
   "solutions": [
     {
       "id": "mangrove",
-      "name": "Mangrove restoration / conservation",
+      "name": "Mangroves",
       "category": "nbs",
       "summary": "A mangrove belt dissipates wave energy through drag on stems, prop roots and pneumatophores, and slows the landward advance of storm-surge water.",
       "hazardComponents": [
@@ -46,7 +46,7 @@
               "citations": [
                 "mcivor2012_surge"
               ],
-              "note": "Range as reported by McIvor et al. 2012b (4–48 cm/km); added this pass, still to be checked against the report. The central value is the midpoint. Converting cm into the hazard index uses the reference surge height, which is itself a placeholder (see Model assumptions)."
+              "note": "Range as reported by McIvor et al. 2012b (4–48 cm/km); added this pass, still to be checked against the report. The central value is the midpoint. Converting cm into the hazard index uses the reference surge height, which is itself a modelling assumption (see Model assumptions)."
             }
           }
         }
@@ -92,6 +92,267 @@
       "allowedSettings": [
         "estuary_bank",
         "creek"
+      ]
+    },
+    {
+      "id": "tidal_wetland_polder",
+      "name": "Khazan restoration (bunds and sluice gates)",
+      "category": "hybrid",
+      "summary": "Repairs the earthen bunds and sluice gates (manos) of khazan fields so they store river water in a flood and keep the tide out. Works on khazan land that exists today.",
+      "hazardComponents": [
+        "fluvial"
+      ],
+      "evidence": "Storage per hectare is a range from paddy-field-dam studies, applied to khazan fields. Restored land replaces the same land in today's khazans, so it is counted once, and its bunds hold when the scenario says the khazan bunds have failed.",
+      "effects": [
+        {
+          "kind": "flood_storage",
+          "params": {
+            "storageM3PerHa": {
+              "label": "Flood-storage headroom per hectare",
+              "value": 1500,
+              "low": 1000,
+              "high": 2000,
+              "unit": "m³/ha",
+              "moreProtective": "higher",
+              "grounding": "reasoned_extrapolation",
+              "citations": [
+                "naro_paddy_dam",
+                "lwm_khazan"
+              ],
+              "note": "Order-of-magnitude range from paddy-field-dam studies. Resolve with a bund-height and field-level survey of the actual khazan units."
+            }
+          }
+        }
+      ],
+      "instanceParams": [
+        {
+          "key": "areaHa",
+          "label": "Khazan area restored",
+          "unit": "ha",
+          "default": 20,
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Cannot exceed the khazan land that exists on this bank."
+        },
+        {
+          "key": "condition",
+          "label": "Bund and sluice condition",
+          "unit": "fraction",
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Share of design storage available after the repair. Today's khazans start from the condition set in the registry."
+        }
+      ],
+      "ipccAr6Reference": {
+        "row": null,
+        "mappingNote": "No direct row in Table SM3.3: bunded tidal wetland / polder storage (khazan) is not assessed as such; the nearest rows (Habitat restoration, Protection) each cover only part of it.",
+        "citations": [
+          "ipcc_ar6_wg2_ch3_smtable"
+        ]
+      },
+      "placeAs": "point",
+      "allowedSettings": [
+        "khazan"
+      ]
+    },
+    {
+      "id": "wetland",
+      "name": "Wetland restoration",
+      "category": "nbs",
+      "summary": "Restores low, unbuilt land outside the khazans as a freshwater or brackish wetland that holds rain in a creek catchment and river water in a flood.",
+      "hazardComponents": [
+        "rain",
+        "fluvial"
+      ],
+      "evidence": "Uses the same volume balance as a retention basin (rain) and khazan storage (river flood): area x usable water depth x the share free when the storm starts. In any one event the storage is used once.",
+      "effects": [
+        {
+          "kind": "rain_retention",
+          "params": {
+            "usableShare": {
+              "label": "Share of the wetland's volume free when the storm starts",
+              "value": 0.8,
+              "low": 0.5,
+              "high": 1.0,
+              "unit": "share",
+              "moreProtective": "higher",
+              "grounding": "placeholder_needs_calibration",
+              "note": "Wetlands are often part-full in the monsoon. Modelling assumption, the same as for a retention basin."
+            }
+          }
+        },
+        {
+          "kind": "flood_storage",
+          "params": {
+            "usableShare": {
+              "label": "Share of the wetland's volume free when the flood arrives",
+              "value": 0.8,
+              "low": 0.5,
+              "high": 1.0,
+              "unit": "share",
+              "moreProtective": "higher",
+              "grounding": "placeholder_needs_calibration",
+              "note": "Modelling assumption, the same as for rain storage."
+            }
+          }
+        }
+      ],
+      "instanceParams": [
+        {
+          "key": "areaHa",
+          "label": "Wetland area",
+          "unit": "ha",
+          "default": 10,
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Limited to low, unbuilt land outside khazans and mangroves."
+        },
+        {
+          "key": "depthM",
+          "label": "Usable water depth",
+          "unit": "m",
+          "default": 0.5,
+          "min": 0.1,
+          "max": 1.5,
+          "step": 0.1,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Depth of water the wetland can take in a storm above its normal level. 0.5 m stores 5,000 m3 per hectare."
+        },
+        {
+          "key": "catchment",
+          "label": "Creek catchment it serves",
+          "unit": "catchment",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "grounding": "reasoned_extrapolation",
+          "options": [
+            {
+              "value": 0,
+              "label": "Central Panjim"
+            },
+            {
+              "value": 1,
+              "label": "Ourem creek"
+            },
+            {
+              "value": 2,
+              "label": "Mala lake"
+            },
+            {
+              "value": 3,
+              "label": "St Inez creek"
+            }
+          ],
+          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
+        }
+      ],
+      "ipccAr6Reference": {
+        "row": null,
+        "mappingNote": "No direct row in Table SM3.3; the nearest is Habitat restoration.",
+        "citations": [
+          "ipcc_ar6_wg2_ch3_smtable"
+        ]
+      },
+      "placeAs": "point",
+      "allowedSettings": [
+        "sandy_open_coast",
+        "rocky_coast",
+        "estuary_bank",
+        "creek",
+        "khazan"
+      ]
+    },
+    {
+      "id": "mangrove_creek",
+      "name": "Mangrove-lined creek (naturalised channel)",
+      "category": "nbs",
+      "summary": "Widens a creek with a mangrove fringe instead of a concrete channel. Its main benefit is habitat; its effect on flooding is small.",
+      "hazardComponents": [
+        "rain"
+      ],
+      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a modelling assumption until the city's drainage designs are in the tool. The habitat area is reported on the ecology card, not as damage avoided.",
+      "effects": [
+        {
+          "kind": "drain_capacity",
+          "params": {}
+        }
+      ],
+      "instanceParams": [
+        {
+          "key": "addedCapacityM3s",
+          "label": "Added creek capacity",
+          "unit": "m³/s",
+          "default": 0.5,
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Extra discharge at low tide from the wider section (mangrove roots add roughness, so less than a concrete channel of the same width)."
+        },
+        {
+          "key": "habitatHa",
+          "label": "Mangrove fringe planted",
+          "unit": "ha",
+          "default": 1,
+          "min": 0.1,
+          "max": 20,
+          "step": 0.1,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Area of new tidal mangrove habitat along the creek."
+        },
+        {
+          "key": "catchment",
+          "label": "Creek catchment it serves",
+          "unit": "catchment",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "grounding": "reasoned_extrapolation",
+          "options": [
+            {
+              "value": 0,
+              "label": "Central Panjim"
+            },
+            {
+              "value": 1,
+              "label": "Ourem creek"
+            },
+            {
+              "value": 2,
+              "label": "Mala lake"
+            },
+            {
+              "value": 3,
+              "label": "St Inez creek"
+            }
+          ],
+          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
+        }
+      ],
+      "ipccAr6Reference": {
+        "row": null,
+        "mappingNote": "No direct row in Table SM3.3: urban drainage measures fall outside the ocean and coastal options assessed in Chapter 3.",
+        "citations": [
+          "ipcc_ar6_wg2_ch3_smtable"
+        ]
+      },
+      "placeAs": "line",
+      "allowedSettings": [
+        "sandy_open_coast",
+        "rocky_coast",
+        "estuary_bank",
+        "creek",
+        "khazan"
       ]
     },
     {
@@ -169,7 +430,7 @@
         "wave",
         "level"
       ],
-      "evidence": "Two tests in order. Erosion: FEMA's volume criterion (540 ft² ≈ 50.2 m² of cross-section above stillwater; FEMA Coastal Structures guidance 2024), calibrated on US Atlantic and Gulf dunes, so applying it to Goa is an extrapolation. Then crest: a retained dune holds water below its crest and is overtopped above it, like a seawall (EurOtop 2018). The earlier flat 35% 'protection when retained' was a placeholder with no source and is removed (audit M3). Sandy open coast only.",
+      "evidence": "Two checks in order. Erosion: FEMA's volume criterion (540 ft² ≈ 50.2 m² of cross-section above stillwater; FEMA Coastal Structures guidance 2024), calibrated on US Atlantic and Gulf dunes, so applying it to Goa is an extrapolation. Then crest: a retained dune holds water below its crest and is overtopped above it, like a seawall (EurOtop 2018). The earlier flat 35% 'protection when retained' had no source and is removed (audit M3). Sandy open coast only.",
       "effects": [
         {
           "kind": "crest_barrier",
@@ -210,7 +471,7 @@
           "max": 6,
           "step": 0.1,
           "grounding": "placeholder_needs_calibration",
-          "note": "Dune crest level. No beach or dune profile survey is in the tool; 3.0 m is an illustrative default. The dune only acts as a barrier if it survives the event (FEMA cross-section test)."
+          "note": "Dune crest level. No beach or dune profile survey is in the tool; 3.0 m is an illustrative default. The dune only acts as a barrier if it survives the event (FEMA cross-section check)."
         },
         {
           "key": "frontageShare",
@@ -321,118 +582,68 @@
       ]
     },
     {
-      "id": "tidal_wetland_polder",
-      "name": "Tidal wetland / polder hybrid (bund-and-sluice; e.g. Goa's khazan)",
-      "category": "hybrid",
-      "summary": "Low-lying bunded land with sluice gates stores floodwater up to a volume, then passes the excess. Goa's khazan lands are the illustrative example: estuarine fields enclosed by earthen bunds, with sluice gates (manos) regulating tidal exchange.",
+      "id": "creek_gate",
+      "name": "Tidal gate at a creek mouth",
+      "category": "engineered",
+      "summary": "A gate across the mouth of Ourem or St Inez creek that closes before a surge or river flood. A seawall alone leaves the creek mouths open, so walls and gates work as one line of defence.",
       "hazardComponents": [
-        "fluvial"
+        "level"
       ],
-      "evidence": "Reasoned and dimensionally grounded. Paddy-field-dam literature (NARO, JSCE; carried over from the prior project) gives roughly 1,000–2,000 m³/ha of storage headroom. It is transferred here from Japanese paddy to Goan khazan, which is reasonable but unmeasured. The sluice gates' role in excluding tidal water from the fields is not modelled; only storage is.",
+      "evidence": "The gate holds back surge and river water up to its crest. It does not pump: rain that falls behind a closed gate still needs storage or pumps.",
       "effects": [
         {
-          "kind": "flood_storage",
-          "params": {
-            "storageM3PerHa": {
-              "label": "Flood-storage headroom per hectare",
-              "value": 1500,
-              "low": 1000,
-              "high": 2000,
-              "unit": "m³/ha",
-              "moreProtective": "higher",
-              "grounding": "reasoned_extrapolation",
-              "citations": [
-                "naro_paddy_dam",
-                "lwm_khazan"
-              ],
-              "note": "Order-of-magnitude range from paddy-field-dam studies. Resolve with a bund-height and field-level survey of the actual khazan units."
-            }
-          }
+          "kind": "creek_mouth_barrier",
+          "params": {}
         }
       ],
       "instanceParams": [
         {
-          "key": "areaHa",
-          "label": "Bunded area",
-          "unit": "ha",
-          "default": 20,
+          "key": "crestM",
+          "label": "Gate crest above mean sea level",
+          "unit": "m",
+          "default": 3.5,
           "min": 1,
-          "max": 500,
-          "step": 1,
+          "max": 6,
+          "step": 0.1,
           "grounding": "placeholder_needs_calibration",
-          "note": "From a survey or cadastral map of the bunded unit."
+          "note": "Height the closed gate holds. Match it to the wall beside it."
         },
         {
-          "key": "condition",
-          "label": "Bund and sluice condition",
-          "unit": "fraction",
+          "key": "catchment",
+          "label": "Creek",
+          "unit": "catchment",
           "default": 1,
-          "min": 0,
-          "max": 1,
-          "step": 0.05,
-          "grounding": "placeholder_needs_calibration",
-          "note": "Share of design storage actually available (breached or silted bunds reduce it). Needs a condition survey."
-        }
-      ],
-      "ipccAr6Reference": {
-        "row": null,
-        "mappingNote": "No direct row in Table SM3.3: bunded tidal wetland / polder storage (khazan) is not assessed as such; the nearest rows (Habitat restoration, Protection) each cover only part of it.",
-        "citations": [
-          "ipcc_ar6_wg2_ch3_smtable"
-        ]
-      },
-      "placeAs": "point",
-      "allowedSettings": [
-        "khazan"
-      ]
-    },
-    {
-      "id": "check_dam",
-      "name": "Small check dam / flood-storage structure",
-      "category": "engineered",
-      "summary": "Stores runoff from a creek catchment up to a capacity and releases it slowly. Loaded beyond its capacity, it is assumed to breach and give no protection for that event.",
-      "hazardComponents": [
-        "fluvial"
-      ],
-      "evidence": "The framework is solid (FEMA P-946 2013; USACE EM 1110-2-1420), but every number here is a placeholder. The Panjim segments are tidal, so a check dam only helps on a creek catchment draining into them (e.g. the St Inez creek). It does nothing against surge.",
-      "effects": [
-        {
-          "kind": "flood_storage_with_breach",
-          "params": {
-            "breachRatio": {
-              "label": "Breach when inflow exceeds capacity by",
-              "value": 1.5,
-              "unit": "× capacity",
-              "moreProtective": "higher",
-              "grounding": "placeholder_needs_calibration",
-              "note": "Prior-project style placeholder. Resolve from the structure's spillway design and a dam-break assessment."
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "grounding": "reasoned_extrapolation",
+          "options": [
+            {
+              "value": 1,
+              "label": "Ourem creek"
+            },
+            {
+              "value": 3,
+              "label": "St Inez creek"
             }
-          }
-        }
-      ],
-      "instanceParams": [
-        {
-          "key": "capacityM3",
-          "label": "Storage capacity",
-          "unit": "m³",
-          "default": 20000,
-          "min": 1000,
-          "max": 500000,
-          "step": 1000,
-          "grounding": "placeholder_needs_calibration",
-          "note": "From the structure's design drawings or a reservoir survey."
+          ],
+          "note": "The creek whose mouth the gate closes."
         }
       ],
       "ipccAr6Reference": {
         "row": null,
-        "mappingNote": "No direct row in Table SM3.3: catchment flood-storage structures fall outside the ocean and coastal options assessed in Chapter 3.",
+        "mappingNote": "Nearest row in Table SM3.3 is Protection (hard defences).",
         "citations": [
           "ipcc_ar6_wg2_ch3_smtable"
         ]
       },
       "placeAs": "point",
       "allowedSettings": [
-        "creek"
+        "sandy_open_coast",
+        "rocky_coast",
+        "estuary_bank",
+        "creek",
+        "khazan"
       ]
     },
     {
@@ -485,90 +696,6 @@
       ]
     },
     {
-      "id": "retention_basin",
-      "name": "Retention basin / detention pond",
-      "category": "engineered",
-      "summary": "Holds storm runoff during high tide and releases it when the outfalls reopen, like Mala lake.",
-      "hazardComponents": [
-        "rain"
-      ],
-      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a placeholder until the city's drainage designs are in the tool.",
-      "effects": [
-        {
-          "kind": "rain_retention",
-          "params": {
-            "usableShare": {
-              "label": "Share of the volume free when the storm starts",
-              "value": 0.8,
-              "low": 0.5,
-              "high": 1.0,
-              "unit": "share",
-              "moreProtective": "higher",
-              "grounding": "placeholder_needs_calibration",
-              "note": "Basins are often part-full from earlier rain or silt. Placeholder; resolve with basin operating records."
-            }
-          }
-        }
-      ],
-      "instanceParams": [
-        {
-          "key": "volumeM3",
-          "label": "Storage volume",
-          "unit": "m³",
-          "default": 20000,
-          "min": 1000,
-          "max": 500000,
-          "step": 1000,
-          "grounding": "placeholder_needs_calibration",
-          "note": "Design volume of the basin."
-        },
-        {
-          "key": "catchment",
-          "label": "Creek catchment it serves",
-          "unit": "catchment",
-          "default": 1,
-          "min": 0,
-          "max": 3,
-          "step": 1,
-          "grounding": "reasoned_extrapolation",
-          "options": [
-            {
-              "value": 0,
-              "label": "Central Panjim"
-            },
-            {
-              "value": 1,
-              "label": "Ourem creek"
-            },
-            {
-              "value": 2,
-              "label": "Mala lake"
-            },
-            {
-              "value": 3,
-              "label": "St Inez creek"
-            }
-          ],
-          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
-        }
-      ],
-      "ipccAr6Reference": {
-        "row": null,
-        "mappingNote": "No direct row in Table SM3.3: urban drainage measures fall outside the ocean and coastal options assessed in Chapter 3.",
-        "citations": [
-          "ipcc_ar6_wg2_ch3_smtable"
-        ]
-      },
-      "placeAs": "point",
-      "allowedSettings": [
-        "sandy_open_coast",
-        "rocky_coast",
-        "estuary_bank",
-        "creek",
-        "khazan"
-      ]
-    },
-    {
       "id": "pumping_station",
       "name": "Stormwater pumping station",
       "category": "engineered",
@@ -576,7 +703,7 @@
       "hazardComponents": [
         "rain"
       ],
-      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a placeholder until the city's drainage designs are in the tool.",
+      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a modelling assumption until the city's drainage designs are in the tool.",
       "effects": [
         {
           "kind": "rain_pumping",
@@ -589,7 +716,7 @@
               "unit": "share",
               "moreProtective": "higher",
               "grounding": "placeholder_needs_calibration",
-              "note": "Pumps rarely deliver their rating in a storm (start-up time, blocked screens, generator faults). Placeholder."
+              "note": "Pumps rarely deliver their rating in a storm (start-up time, blocked screens, generator faults). Modelling assumption."
             }
           }
         }
@@ -653,6 +780,152 @@
       ]
     },
     {
+      "id": "retention_basin",
+      "name": "Retention basin / detention pond",
+      "category": "engineered",
+      "summary": "Holds storm runoff during high tide and releases it when the outfalls reopen, like Mala lake.",
+      "hazardComponents": [
+        "rain"
+      ],
+      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a modelling assumption until the city's drainage designs are in the tool.",
+      "effects": [
+        {
+          "kind": "rain_retention",
+          "params": {
+            "usableShare": {
+              "label": "Share of the volume free when the storm starts",
+              "value": 0.8,
+              "low": 0.5,
+              "high": 1.0,
+              "unit": "share",
+              "moreProtective": "higher",
+              "grounding": "placeholder_needs_calibration",
+              "note": "Basins are often part-full from earlier rain or silt. Modelling assumption; resolve with basin operating records."
+            }
+          }
+        }
+      ],
+      "instanceParams": [
+        {
+          "key": "volumeM3",
+          "label": "Storage volume",
+          "unit": "m³",
+          "default": 20000,
+          "min": 1000,
+          "max": 500000,
+          "step": 1000,
+          "grounding": "placeholder_needs_calibration",
+          "note": "Design volume of the basin."
+        },
+        {
+          "key": "catchment",
+          "label": "Creek catchment it serves",
+          "unit": "catchment",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "grounding": "reasoned_extrapolation",
+          "options": [
+            {
+              "value": 0,
+              "label": "Central Panjim"
+            },
+            {
+              "value": 1,
+              "label": "Ourem creek"
+            },
+            {
+              "value": 2,
+              "label": "Mala lake"
+            },
+            {
+              "value": 3,
+              "label": "St Inez creek"
+            }
+          ],
+          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
+        }
+      ],
+      "ipccAr6Reference": {
+        "row": null,
+        "mappingNote": "No direct row in Table SM3.3: urban drainage measures fall outside the ocean and coastal options assessed in Chapter 3.",
+        "citations": [
+          "ipcc_ar6_wg2_ch3_smtable"
+        ]
+      },
+      "placeAs": "point",
+      "allowedSettings": [
+        "sandy_open_coast",
+        "rocky_coast",
+        "estuary_bank",
+        "creek",
+        "khazan"
+      ]
+    },
+    {
+      "id": "flap_gate",
+      "name": "Flap / sluice gates on the outfalls",
+      "category": "engineered",
+      "summary": "One-way gates stop tide water backing up the drains into low streets; they do not let rain out while the tide is high.",
+      "hazardComponents": [
+        "rain"
+      ],
+      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a modelling assumption until the city's drainage designs are in the tool. Without gates the model lets the tide back up the drains to the high-tide level over the catchment's land that lies below it.",
+      "effects": [
+        {
+          "kind": "backflow_gate",
+          "params": {}
+        }
+      ],
+      "instanceParams": [
+        {
+          "key": "catchment",
+          "label": "Creek catchment it serves",
+          "unit": "catchment",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "grounding": "reasoned_extrapolation",
+          "options": [
+            {
+              "value": 0,
+              "label": "Central Panjim"
+            },
+            {
+              "value": 1,
+              "label": "Ourem creek"
+            },
+            {
+              "value": 2,
+              "label": "Mala lake"
+            },
+            {
+              "value": 3,
+              "label": "St Inez creek"
+            }
+          ],
+          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
+        }
+      ],
+      "ipccAr6Reference": {
+        "row": null,
+        "mappingNote": "No direct row in Table SM3.3: urban drainage measures fall outside the ocean and coastal options assessed in Chapter 3.",
+        "citations": [
+          "ipcc_ar6_wg2_ch3_smtable"
+        ]
+      },
+      "placeAs": "point",
+      "allowedSettings": [
+        "sandy_open_coast",
+        "rocky_coast",
+        "estuary_bank",
+        "creek",
+        "khazan"
+      ]
+    },
+    {
       "id": "creek_desilting",
       "name": "Creek desilting / widening",
       "category": "engineered",
@@ -660,7 +933,7 @@
       "hazardComponents": [
         "rain"
       ],
-      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a placeholder until the city's drainage designs are in the tool.",
+      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a modelling assumption until the city's drainage designs are in the tool.",
       "effects": [
         {
           "kind": "drain_capacity",
@@ -726,149 +999,52 @@
       ]
     },
     {
-      "id": "flap_gate",
-      "name": "Flap / sluice gates on the outfalls",
+      "id": "check_dam",
+      "name": "Small check dam / flood-storage structure",
       "category": "engineered",
-      "summary": "One-way gates stop tide water backing up the drains into low streets; they do not let rain out while the tide is high.",
+      "summary": "Stores runoff from a creek catchment up to a capacity and releases it slowly. Loaded beyond its capacity, it is assumed to breach and give no protection for that event.",
       "hazardComponents": [
-        "rain"
+        "fluvial"
       ],
-      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a placeholder until the city's drainage designs are in the tool. Without gates the model lets the tide back up the drains to the high-tide level over the catchment's land that lies below it.",
+      "evidence": "The framework is solid (FEMA P-946 2013; USACE EM 1110-2-1420), but every number here is a modelling assumption. The Panjim segments are tidal, so a check dam only helps on a creek catchment draining into them (e.g. the St Inez creek). It does nothing against surge.",
       "effects": [
         {
-          "kind": "backflow_gate",
-          "params": {}
+          "kind": "flood_storage_with_breach",
+          "params": {
+            "breachRatio": {
+              "label": "Breach when inflow exceeds capacity by",
+              "value": 1.5,
+              "unit": "× capacity",
+              "moreProtective": "higher",
+              "grounding": "placeholder_needs_calibration",
+              "note": "Modelling assumption. Resolve from the structure's spillway design and a dam-break assessment."
+            }
+          }
         }
       ],
       "instanceParams": [
         {
-          "key": "catchment",
-          "label": "Creek catchment it serves",
-          "unit": "catchment",
-          "default": 1,
-          "min": 0,
-          "max": 3,
-          "step": 1,
-          "grounding": "reasoned_extrapolation",
-          "options": [
-            {
-              "value": 0,
-              "label": "Central Panjim"
-            },
-            {
-              "value": 1,
-              "label": "Ourem creek"
-            },
-            {
-              "value": 2,
-              "label": "Mala lake"
-            },
-            {
-              "value": 3,
-              "label": "St Inez creek"
-            }
-          ],
-          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
+          "key": "capacityM3",
+          "label": "Storage capacity",
+          "unit": "m³",
+          "default": 20000,
+          "min": 1000,
+          "max": 500000,
+          "step": 1000,
+          "grounding": "placeholder_needs_calibration",
+          "note": "From the structure's design drawings or a reservoir survey."
         }
       ],
       "ipccAr6Reference": {
         "row": null,
-        "mappingNote": "No direct row in Table SM3.3: urban drainage measures fall outside the ocean and coastal options assessed in Chapter 3.",
+        "mappingNote": "No direct row in Table SM3.3: catchment flood-storage structures fall outside the ocean and coastal options assessed in Chapter 3.",
         "citations": [
           "ipcc_ar6_wg2_ch3_smtable"
         ]
       },
       "placeAs": "point",
       "allowedSettings": [
-        "sandy_open_coast",
-        "rocky_coast",
-        "estuary_bank",
-        "creek",
-        "khazan"
-      ]
-    },
-    {
-      "id": "mangrove_creek",
-      "name": "Mangrove-lined creek (naturalised channel)",
-      "category": "nbs",
-      "summary": "Widens a creek with a mangrove fringe instead of a concrete channel: adds conveyance and tidal habitat.",
-      "hazardComponents": [
-        "rain"
-      ],
-      "evidence": "Acts only on the 'Heavy rain at high tide' hazard (audit M15), through a volume balance per creek catchment; it does nothing against storm tide, river flood or sea-level rise. Every number is a placeholder until the city's drainage designs are in the tool. The habitat area is reported on the ecology card, not as damage avoided.",
-      "effects": [
-        {
-          "kind": "drain_capacity",
-          "params": {}
-        }
-      ],
-      "instanceParams": [
-        {
-          "key": "addedCapacityM3s",
-          "label": "Added creek capacity",
-          "unit": "m³/s",
-          "default": 0.5,
-          "min": 0.1,
-          "max": 10,
-          "step": 0.1,
-          "grounding": "placeholder_needs_calibration",
-          "note": "Extra discharge at low tide from the wider section (mangrove roots add roughness, so less than a concrete channel of the same width)."
-        },
-        {
-          "key": "habitatHa",
-          "label": "Mangrove fringe planted",
-          "unit": "ha",
-          "default": 1,
-          "min": 0.1,
-          "max": 20,
-          "step": 0.1,
-          "grounding": "placeholder_needs_calibration",
-          "note": "Area of new tidal mangrove habitat along the creek."
-        },
-        {
-          "key": "catchment",
-          "label": "Creek catchment it serves",
-          "unit": "catchment",
-          "default": 1,
-          "min": 0,
-          "max": 3,
-          "step": 1,
-          "grounding": "reasoned_extrapolation",
-          "options": [
-            {
-              "value": 0,
-              "label": "Central Panjim"
-            },
-            {
-              "value": 1,
-              "label": "Ourem creek"
-            },
-            {
-              "value": 2,
-              "label": "Mala lake"
-            },
-            {
-              "value": 3,
-              "label": "St Inez creek"
-            }
-          ],
-          "note": "Which creek catchment's drainage the measure serves (the rain-at-high-tide hazard works per catchment). Placing it on the map picks the catchment under the point."
-        }
-      ],
-      "ipccAr6Reference": {
-        "row": null,
-        "mappingNote": "No direct row in Table SM3.3: urban drainage measures fall outside the ocean and coastal options assessed in Chapter 3.",
-        "citations": [
-          "ipcc_ar6_wg2_ch3_smtable"
-        ]
-      },
-      "placeAs": "line",
-      "allowedSettings": [
-        "sandy_open_coast",
-        "rocky_coast",
-        "estuary_bank",
-        "creek",
-        "khazan"
+        "creek"
       ]
     }
   ],

@@ -172,7 +172,7 @@
       ],
       "existingMeasuresPolicy": {
         "mangroves": "Where the grid shows CRZ-IA mangrove fringing a segment's shoreline, the baseline includes a mangrove belt of the measured average width. Mature stands are assumed (maturity 1.0, reasoned_extrapolation).",
-        "khazan": "Where the grid shows khazan land in a segment's hinterland, the baseline includes a tidal-wetland/polder unit of that area. Following the source file's policy note, bund and sluice-gate infrastructure marked 'prior to 1991' on the CZMP counts as CURRENT existing infrastructure. Bund/sluice locations are not yet extracted, and the khazan area is a placeholder_needs_calibration estimate, so the baseline khazan storage is a placeholder too.",
+        "khazan": "Where the grid shows khazan land in a segment's hinterland, the baseline includes a tidal-wetland/polder unit of that area. Following the source file's policy note, bund and sluice-gate infrastructure marked 'prior to 1991' on the CZMP counts as CURRENT existing infrastructure. Bund/sluice locations are not yet extracted, and the khazan area is a modelling assumption estimate, so the baseline khazan storage is a modelling assumption too.",
         "engineered": "No existing engineered structures (seawalls, embankments, breakwaters) are in the source data, so none are in the baseline. Known structures, such as the Panjim riverfront embankment, can be added in a scenario."
       },
       "scope": {
@@ -2810,7 +2810,7 @@
               "catchment": 2
             },
             "existing": true,
-            "derivedNote": "Mala flood-water pumping station (inaugurated 5 Jul 2023): five generator pumps, 3 x 300 HP + 2 x 60 HP = 1020 HP (Gomantak Times, 22 Jun 2023). Capacity = pump efficiency 0.75 x 761 kW / (water density x g x 5 m lift) = 11.6 m3/s. Placeholder: the lift and efficiency are assumed (a 3-8 m lift gives 7-19 m3/s); no design discharge was found."
+            "derivedNote": "Mala flood-water pumping station (inaugurated 5 Jul 2023): five generator pumps, 3 x 300 HP + 2 x 60 HP = 1020 HP (Gomantak Times, 22 Jun 2023). Capacity = pump efficiency 0.75 x 761 kW / (water density x g x 5 m lift) = 11.6 m3/s. Modelling assumption: the lift and efficiency are assumed (a 3-8 m lift gives 7-19 m3/s); no design discharge was found."
           },
           {
             "id": "existing-mala-lake",
@@ -2821,7 +2821,7 @@
               "catchment": 2
             },
             "existing": true,
-            "derivedNote": "Mala lake used as the retention basin for the Altinho catchment (Goa DIP press release, 5 Jul 2023; Gomantak Times, 22 Jun 2023). Volume = lake area 16,200 m2 (OpenStreetMap way 89208031) x 1.5 m usable depth = 24,000 m3. Placeholder: the usable depth is assumed."
+            "derivedNote": "Mala lake used as the retention basin for the Altinho catchment (Goa DIP press release, 5 Jul 2023; Gomantak Times, 22 Jun 2023). Volume = lake area 16,200 m2 (OpenStreetMap way 89208031) x 1.5 m usable depth = 24,000 m3. Modelling assumption: the usable depth is assumed."
           },
           {
             "id": "existing-mala-gates",
@@ -2840,6 +2840,24 @@
           "unit": "km²",
           "grounding": "placeholder_needs_calibration",
           "note": "Audit A4 (Phase 3): the rain that reaches a creek or the river ponds near where it reached it, not across the whole catchment. The outlet cells along each creek line (or along the Mandovi bank for central Panjim) are grouped in order into sub-catchments of at most about 1 km² of contributing land (the brief's size). A modelling choice, not a measured drain network: OSM maps only 6 drains in the window, too few to cut the catchments at real outfalls. Replace with the storm-drain network and its outfalls (CCP / Imagine Panaji)."
+        },
+        "overflow": {
+          "note": "Water that ponds in Ourem creek above the ground between Ourem and Mala spills into the Mala lake catchment.",
+          "links": [
+            {
+              "from": "ourem",
+              "to": "mala"
+            }
+          ],
+          "weirCoefficient": {
+            "label": "Overflow coefficient between creeks (broad-crested weir)",
+            "value": 1.7,
+            "low": 1.4,
+            "high": 1.7,
+            "unit": "m^0.5/s",
+            "grounding": "reasoned_extrapolation",
+            "note": "Standard broad-crested weir formula Q = C b h^1.5 in metric units, 1.7 for an ideal broad crest and lower for rough ground. The lowest ground between the two creeks is 2.0 m above mean sea level in the terrain model."
+          }
         }
       },
       "fieldBunds": {
@@ -2886,7 +2904,7 @@
           "T",
           "W"
         ],
-        "note": "Ferdin (23 Oct 2026): the Patto and Taleigao fields are bunded, like the khazan in the CZMP mask, and so are the St Inez / Merces fields east of 73.848 E. The bunds themselves are not mapped, so the fields are traced from data (tools/trace_field_bunds.py, see trace): open, unbuilt, low land inside the three named areas (Cowork's two test boxes, docs/STEP_PROMPT_model_p3_accuracy.md, and the St Inez / Merces area east of 73.848 E to the St Inez segment's edge, 73.875 E), from Sentinel-2 cloudless 2016 (smooth, green surface), the OSM + Microsoft building footprints (under 10% of the cell roofed) and OSM farmland. Built-up low land, such as Patto Plaza and the bus-stand blocks, is left out: a field bund does not protect it. Inside the traced fields, every in-scope cell that is unclassified land, CRZ-III or a waterbody, outside the khazan mask, with ground at or below spring high water (+1.0 m), joins the khazan land behind the bunds: the same crest (bundCrestM, 1.5 m, 1.0-2.0 m placeholder) and the same bund-failure toggle. Extent: reasoned_extrapolation (traced at the 55 m grid, not surveyed); crest: placeholder_needs_calibration.",
+        "note": "Ferdin (23 Oct 2026): the Patto and Taleigao fields are bunded, like the khazan in the CZMP mask, and so are the St Inez / Merces fields east of 73.848 E. The bunds themselves are not mapped, so the fields are traced from data (tools/trace_field_bunds.py, see trace): open, unbuilt, low land inside the three named areas (Cowork's two survey boxes, docs/STEP_PROMPT_model_p3_accuracy.md, and the St Inez / Merces area east of 73.848 E to the St Inez segment's edge, 73.875 E), from Sentinel-2 cloudless 2016 (smooth, green surface), the OSM + Microsoft building footprints (under 10% of the cell roofed) and OSM farmland. Built-up low land, such as Patto Plaza and the bus-stand blocks, is left out: a field bund does not protect it. Inside the traced fields, every in-scope cell that is unclassified land, CRZ-III or a waterbody, outside the khazan mask, with ground at or below spring high water (+1.0 m), joins the khazan land behind the bunds: the same crest (bundCrestM, 1.5 m, 1.0-2.0 m modelling assumption) and the same bund-failure toggle. Extent: reasoned_extrapolation (traced at the 55 m grid, not surveyed); crest: modelling assumption.",
         "polygons": [
           {
             "area": "st_inez_merces",
@@ -9116,6 +9134,18 @@
             "patto": 141,
             "st_inez_merces": 176
           }
+        }
+      },
+      "existingCondition": {
+        "khazan": {
+          "label": "Condition of today's khazan bunds and sluices",
+          "value": 0.5,
+          "low": 0.3,
+          "high": 0.8,
+          "unit": "fraction",
+          "moreProtective": "higher",
+          "grounding": "placeholder_needs_calibration",
+          "note": "Share of the design storage of today's khazan fields that is available. Modelling assumption: reports describe neglected bunds and damaged sluice gates around Panjim, and no condition survey was found. Replace with a bund and sluice survey."
         }
       }
     }

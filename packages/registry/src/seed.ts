@@ -64,7 +64,7 @@ function sourceFor(citationIds: string[], note: string | null, grounding: Ground
     };
   }
   return {
-    citation: `Placeholder set in the coastal-resilience-studio model audit, Oct 2026 (docs/MODEL_AUDIT_LOG_ported.md), grounding ${grounding}. ${note ?? "No note."}`,
+    citation: `${grounding === "placeholder_needs_calibration" ? "Modelling assumption" : "Derived from sources"}, Resilience Studio model notes, Oct 2026. ${note ?? ""}`.trim(),
     source_type: "expert_elicitation",
     source_year: 2026,
     source_url: null,
@@ -81,7 +81,7 @@ function levelFor(path: string): Level {
   if (/^hazards\.seaLevelRise\.global/.test(path)) return "global";
   if (/^hazards\.seaLevelRise/.test(path)) return "state";
   if (/^damage\.(maxDamage|conversion)/.test(path)) return "national";
-  if (/^(svi|areas|datasets)\./.test(path)) return "city";
+  if (/^(svi|areas|datasets|landslide)\./.test(path)) return "city";
   return "global";
 }
 
@@ -91,6 +91,7 @@ function usedByFor(path: string): string[] {
   if (/^damage\./.test(path)) return ["model:damage", "model:people"];
   if (/^svi\./.test(path) || /^datasets\.(popGrid|exposureGrid)/.test(path) || /^areas\.\w+\.population/.test(path)) return ["model:people", "model:damage"];
   if (/^ecology\./.test(path)) return ["model:ecology"];
+  if (/^landslide\./.test(path)) return ["model:landslide"];
   if (/^rubric\./.test(path)) return ["solutions:feasibility"];
   return ["model:water-level"];
 }
@@ -157,7 +158,7 @@ export function buildSeed(): SeedReport {
       // existing measures listed in the case-study file (Mala pumps, lake, gates): their sizes are derived placeholders, documented in derivedNote
       for (const [pk, pv] of Object.entries(node.params as Json)) {
         if (!isNum(pv) || pk === "catchment") continue;
-        const grounding: Grounding = /placeholder/i.test(node.derivedNote) ? "placeholder_needs_calibration" : "reasoned_extrapolation";
+        const grounding: Grounding = /assum/i.test(node.derivedNote) ? "placeholder_needs_calibration" : "reasoned_extrapolation";
         const r = row(`${path}.params.${pk}`, "parameter", `${String(node.id)}: ${humanize(pk)}`, { type: "scalar", value: pv }, pk.endsWith("M3s") ? "m3/s" : pk.endsWith("M3") ? "m3" : "", null, grounding, [], node.derivedNote);
         r.source = { citation: `Derived from press and open data as described: ${node.derivedNote}`, source_type: "expert_elicitation", source_year: 2023, source_url: null, locator: "caseStudyAreas.json rain.existingMeasures", citation_ids: [] };
         push(r);
@@ -176,7 +177,7 @@ export function buildSeed(): SeedReport {
         isEntry = true;
       } else if (isNum(node.default)) {
         const lo = isNum(node.min) ? node.min : undefined, hi = isNum(node.max) ? node.max : undefined;
-        push(row(path, kindFor(path, key, "scalar"), `${label} (per placement, default)`, { type: "scalar", value: node.default, low: lo, high: hi }, unit, lo !== undefined && hi !== undefined ? [lo, hi] : null, grounding, cites, note));
+        push(row(path, kindFor(path, key, "scalar"), `${label} (starting value)`, { type: "scalar", value: node.default, low: lo, high: hi }, unit, lo !== undefined && hi !== undefined ? [lo, hi] : null, grounding, cites, note));
         isEntry = true;
       } else if (Array.isArray(node.depthM) && Array.isArray(node.factor)) {
         const rows = (node.depthM as number[]).map((d, i) => [d, (node.factor as number[])[i]]);

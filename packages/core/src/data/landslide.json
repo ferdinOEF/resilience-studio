@@ -1,0 +1,12 @@
+{
+  "_readme": "Shallow landslide parameters (infinite-slope factor of safety with a rainfall trigger). Reported apart from flooding.",
+  "cohesionKPa": { "label": "Effective cohesion of the soil cover, with roots", "value": 6, "low": 4, "high": 10, "unit": "kPa", "moreHazardous": "lower", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption for weathered laterite soil over clayey subsoil. Replace with shear strength measurements from Altinho and Dona Paula." },
+  "frictionDeg": { "label": "Friction angle of the soil cover", "value": 30, "low": 27, "high": 33, "unit": "degrees", "moreHazardous": "lower", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption, a usual range for silty lateritic soil." },
+  "soilDepthM": { "label": "Depth of soil that can slide", "value": 2, "low": 1.5, "high": 2.5, "unit": "m", "moreHazardous": "higher", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption for shallow monsoon slides on cut slopes." },
+  "unitWeightKNm3": { "label": "Unit weight of wet soil", "value": 18, "unit": "kN/m3", "grounding": "reasoned_extrapolation", "note": "Common textbook value for moist silty soil." },
+  "antecedentWetness": { "label": "Soil already saturated before the storm", "value": 0.5, "low": 0.3, "high": 0.7, "unit": "share of depth", "moreHazardous": "higher", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption for the middle of the monsoon." },
+  "infiltrationShare": { "label": "Share of the storm's rain that soaks in", "value": 0.3, "low": 0.2, "high": 0.4, "unit": "share", "moreHazardous": "higher", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption for steep, partly paved slopes." },
+  "drainablePorosity": { "label": "Pore space the rain fills", "value": 0.2, "unit": "share", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption for silty soil." },
+  "slideShare": { "label": "Share of an unstable cell that a slide reaches", "value": 0.15, "low": 0.05, "high": 0.3, "unit": "share", "moreHazardous": "higher", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption: a monsoon slide covers a few hundred square metres of a 3,000 m2 cell." },
+  "structureLoss": { "label": "Loss to a building or road the slide reaches", "value": 0.6, "low": 0.3, "high": 0.9, "unit": "share of maximum damage", "moreHazardous": "higher", "grounding": "placeholder_needs_calibration", "note": "Modelling assumption between repairable damage and total loss." }
+}

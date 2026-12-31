@@ -19,7 +19,7 @@ export interface Param {
 export type Bound = "low" | "central" | "high";
 
 export type HazardComponent = "wave" | "level" | "fluvial" | "rain";
-export type ScenarioId = "surge" | "flood" | "compound" | "rain" | "slr";
+export type ScenarioId = "surge" | "flood" | "compound" | "rain" | "slr" | "landslide";
 
 export type EffectKind =
   | "wave_attenuation_per_100m"
@@ -32,7 +32,9 @@ export type EffectKind =
   | "rain_retention"
   | "rain_pumping"
   | "drain_capacity"
-  | "backflow_gate";
+  | "backflow_gate"
+  // a tidal gate across a creek mouth: holds surge and river water out of the creek up to its crest
+  | "creek_mouth_barrier";
 
 export interface EffectDef {
   kind: EffectKind;

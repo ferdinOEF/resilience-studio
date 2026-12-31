@@ -8,13 +8,15 @@ import panjimGrid from "./panjimCrzGrid.json";
 import defensesJson from "./existingDefenses.json";
 import damageJson from "./damage.json";
 import ecologyJson from "./ecology.json";
+import landslideJson from "./landslide.json";
+import { slopeDeg, type LandslideParams } from "../engine/landslide";
 import sviJson from "./svi.json";
 import popGridJson from "./panjimPopGrid.json";
 import exposureGridJson from "./panjimExposureGrid.json";
 import panjimDemGlo30 from "./panjimDemGrid.json";
 import panjimDemDeltaDtm from "./panjimDemGrid.deltadtm.json";
 import panjimSource from "./panjim_mandovi_case_study.json";
-import { deriveArea, loadGrid, type AreaConfig, type GridData } from "../engine/grid";
+import { deriveArea, loadGrid, neighbours, rasterizeLine, type AreaConfig, type GridData } from "../engine/grid";
 import { scopeMask, type Scope } from "../engine/inundation";
 import { ASSET_CLASSES, SVI_CLASSES, type AssetClass, type DamageModel, type ExposureGrids, type SviClass } from "../engine/impact";
 import { deriveBaseline, defaultExposure, type HazardValues, type ModelContext } from "../engine/model";
@@ -226,9 +228,13 @@ export const DAMAGE = damageJson as unknown as DamageModel & {
 export { ASSET_CLASSES };
 export const ECOLOGY = ecologyJson as unknown as { mangroveMigrationM: Param; builtBlockShare: Param };
 
+export const LANDSLIDE = landslideJson as unknown as LandslideParams & { _readme: string };
+/** Steepest fall (degrees) from each cell, for the rainfall-triggered landslide hazard. */
+export const SLOPE_DEG: Float32Array = slopeDeg(GRID, ELEV_M);
+
 /* ---------------------------------------------------------------- rain at high tide (audit M15) */
 
-export const RAIN = (AREA as unknown as { rain: { note: string; catchments: (CatchmentDef & { osmWays: number[] })[]; existingMeasures: Placement[]; subCatchmentKm2: Param } }).rain;
+export const RAIN = (AREA as unknown as { rain: { note: string; catchments: (CatchmentDef & { osmWays: number[] })[]; existingMeasures: Placement[]; subCatchmentKm2: Param; overflow: { links: { from: string; to: string }[]; weirCoefficient: Param } } }).rain;
 /** hollows store rain only inside DeltaDTM's domain (≤ 10 m); above it they are terrain-model artefacts (audit A4) */
 export const CATCHMENTS = deriveCatchments(DERIVED, ELEV_M, IN_SCOPE, RAIN.catchments, RAIN.subCatchmentKm2.value, DEM_SOURCE === "deltadtm" ? 10 : Infinity);
 export const RAIN_DEPTH = hazardsJson.rainDepthByRp as unknown as Record<`${ReturnPeriod}`, Param> & { _note: string };
@@ -239,7 +245,29 @@ export function cellAt(lon: number, lat: number): number {
   return r >= 0 && r < GRID.rows && c >= 0 && c < GRID.cols ? r * GRID.cols + c : -1;
 }
 /** Today's measures: those derived from the data, plus the listed existing drainage (Mala). */
-export const BASELINE_MEASURES: Placement[] = deriveBaseline(DERIVED, RAIN.existingMeasures);
+export const EXISTING_CONDITION = (AREA as unknown as { existingCondition: { khazan: Param } }).existingCondition;
+export const BASELINE_MEASURES: Placement[] = deriveBaseline(DERIVED, RAIN.existingMeasures, EXISTING_CONDITION.khazan.value);
+
+/**
+ * Creek cells that a wall along the frontage leaves open, by catchment index: land beside the mapped line of a tidal
+ * creek (Ourem and St Inez) where it meets open water. A creek-mouth gate closes them.
+ */
+export const GATED_CREEKS = [1, 3];
+export const CREEK_MOUTHS: Map<number, number[]> = new Map(GATED_CREEKS.map((k) => {
+  const line = new Set(RAIN.catchments[k].outletLines.flatMap((l) => rasterizeLine(GRID, l)));
+  const cells: number[] = [];
+  for (let i = 0; i < GRID.cols * GRID.rows; i++) {
+    if (!IN_SCOPE[i] || DERIVED.isFlowPath[i]) continue;
+    const water = neighbours(GRID, i).filter((j) => DERIVED.isFlowPath[j]);
+    if (water.length && (line.has(i) || water.some((j) => line.has(j)))) cells.push(i);
+  }
+  return [k, cells];
+}));
+export const OVERFLOW = {
+  links: RAIN.overflow.links.map((l) => ({ from: RAIN.catchments.findIndex((c) => c.id === l.from), to: RAIN.catchments.findIndex((c) => c.id === l.to) })),
+  weirCoefficient: RAIN.overflow.weirCoefficient.value,
+  cellWidthM: GRID.cellEdgeKm * 1000
+};
 
 export const EXCLUDE_KHAZAN: Record<string, boolean> = Object.fromEntries(
   (AREA.segments as SegmentDef[]).map((s) => [s.id, !!s.excludeKhazan])
@@ -308,7 +336,8 @@ export function modelContext(overrides: Partial<HazardValues> = {}, rp: ReturnPe
     elevM: ELEV_M, inScope: IN_SCOPE, cellSegment: CELL_SEGMENT, excludeKhazan: EXCLUDE_KHAZAN,
     hazard: hazardValues(overrides, "central", rp),
     hazardAt: { low: hazardValues(overrides, "low", rp), central: hazardValues(overrides, "central", rp), high: hazardValues(overrides, "high", rp) },
-    grids: GRIDS, damage: DAMAGE, catchments: CATCHMENTS, builtShare: BUILT_SHARE, cellAt
+    grids: GRIDS, damage: DAMAGE, catchments: CATCHMENTS, builtShare: BUILT_SHARE, cellAt,
+    creekMouths: CREEK_MOUTHS, overflow: OVERFLOW
   };
 }
 
@@ -330,6 +359,7 @@ export function citationIdsInUse(): Set<string> {
   walk(rubricJsonData);
   walk(damageJson);
   walk(ecologyJson);
+  walk(landslideJson);
   walk(sviJson);
   return ids;
 }
@@ -340,6 +370,7 @@ export const RAW_DATA = {
   hazards: hazardsJson as unknown as Record<string, unknown>,
   damage: damageJson as unknown as Record<string, unknown>,
   ecology: ecologyJson as unknown as Record<string, unknown>,
+  landslide: landslideJson as unknown as Record<string, unknown>,
   svi: sviJson as unknown as Record<string, unknown>,
   areas: areasJson as unknown as Record<string, unknown>,
   rubric: rubricJsonData as unknown as Record<string, unknown>,

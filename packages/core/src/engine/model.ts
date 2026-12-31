@@ -22,9 +22,9 @@
 import { applyEffect, STAGE_OF, type HazardState, type WorkStep } from "./effects";
 import { isBunded, segmentHazardFromDistance, type DerivedArea } from "./grid";
 import { expectedAnnual, impactOf, SVI_CLASSES, type DamageModel, type ExposureGrids, type Impact, type SviClass } from "./impact";
-import { barrierCrests, classifyExtent, fillLevels, summarizeExtent, waterSource, type ExtentResult, type ExtentSummary, type ShoreCut } from "./inundation";
+import { barrierCrests, classifyExtent, fillLevels, summarizeExtent, waterSource, type CreekMouths, type ExtentResult, type ExtentSummary, type ShoreCut } from "./inundation";
 import { mangroveSqueeze, type SqueezeResult } from "./ecology";
-import { rainLevels, type CatchmentResult, type Catchments } from "./rain";
+import { rainLevels, type CatchmentResult, type Catchments, type OverflowInput } from "./rain";
 import type { Bound, Exposure, Placement, ReturnPeriod, ScenarioId, SegmentDef, SegmentStats, SolutionDef } from "./types";
 
 export type HazardValues = {
@@ -79,6 +79,10 @@ export interface ModelContext {
   builtShare?: Float32Array;
   /** grid cell at a lon/lat (−1 outside), for map-placed drainage measures */
   cellAt?: (lon: number, lat: number) => number;
+  /** creek cells a frontage wall leaves open, by catchment index */
+  creekMouths?: CreekMouths;
+  /** creek-to-creek overflow in heavy rain */
+  overflow?: OverflowInput;
 }
 
 /** Sea-level rise (m) for the event: central, and the likely range's ends. */
@@ -127,7 +131,7 @@ export function defaultExposure(seg: SegmentStats, grids?: ExposureGrids, inScop
  * Existing measures the data supports: fringing mangrove, and khazan bund-and-sluice storage; plus any
  * existing measures listed in the case-study file (e.g. Mala's pumping station, retention and gates).
  */
-export function deriveBaseline(area: DerivedArea, listed: Placement[] = []): Placement[] {
+export function deriveBaseline(area: DerivedArea, listed: Placement[] = [], khazanCondition = 1): Placement[] {
   const out: Placement[] = [...listed];
   const minBelt = area.grid.cellEdgeKm * 1000 * 0.5;
   for (const seg of area.segments) {
@@ -146,9 +150,9 @@ export function deriveBaseline(area: DerivedArea, listed: Placement[] = []): Pla
         id: `existing-khazan-${seg.id}`,
         solutionId: "tidal_wetland_polder",
         segmentId: seg.id,
-        params: { areaHa: Math.round(seg.khazanKm2 * 100), condition: 1 },
+        params: { areaHa: Math.round(seg.khazanKm2 * 100), condition: khazanCondition },
         existing: true,
-        derivedNote: "Area = khazan-land estimate in this segment's hinterland (placeholder_needs_calibration, per the case-study file). Treated as current bund-and-sluice infrastructure per the pre-1991 policy note. Condition 1.0 is a placeholder: no condition survey exists."
+        derivedNote: "Area = khazan land in this segment's hinterland, from the Coastal Zone Management Plan map. Bund-and-sluice works mapped before 1991 count as current. Condition is a modelling assumption for today's bunds and sluices."
       });
     }
   }
@@ -242,7 +246,9 @@ export function runEvent(
   hz: HazardValues,
   slrM: number,
   exposures: Record<string, Exposure>,
-  bundsFailed = false
+  bundsFailed = false,
+  /** khazan and field cells whose bund has been repaired: it holds even when the other bunds fail */
+  repairedBunds?: Uint8Array
 ): EventResult {
   const src = waterSource(ctx.area, scenario, hz, slrM);
   const storms = scenario === "surge" || scenario === "compound";
@@ -310,11 +316,13 @@ export function runEvent(
   });
 
   // ---- the map: one fill for the whole area
-  const crest = scenario === "slr" ? undefined : barrierCrests(ctx.area, placements, ctx.solutions, ctx.segDefs, bound, isAllowed);
+  const crest = scenario === "slr" ? undefined : barrierCrests(ctx.area, placements, ctx.solutions, ctx.segDefs, bound, isAllowed, ctx.creekMouths);
   const tide = tideToday(ctx);
   const level = fillLevels(ctx.area, ctx.elevM, ctx.inScope, src, {
     cellSegment: ctx.cellSegment, cuts: pre.map((p) => p.cut), crest,
-    bundCrestM: bundsFailed ? null : hz.bundCrestM, overlandMPerKm: storms ? hz.overlandAttenuationMPerKm : 0,
+    bundCrestM: bundsFailed ? null : hz.bundCrestM,
+    repaired: bundsFailed && repairedBunds ? { mask: repairedBunds, crestM: hz.bundCrestM } : undefined,
+    overlandMPerKm: storms ? hz.overlandAttenuationMPerKm : 0,
     defended: bundsFailed ? undefined : { mask: tide.defended, crestM: hz.defendedCrestM }
   });
   // rain at high tide: the stored runoff ponds in each creek catchment's lowest connected land
@@ -323,7 +331,7 @@ export function runEvent(
     const r = rainLevels(ctx.catchments, ctx.elevM, ctx.area.grid.data.cellAreaKm2 * 1e6, ctx.builtShare, {
       depthMm: hz.rainDepthMm, burstH: hz.rainBurstHours, outfallInvertM: hz.outfallInvertM, mhhwM: hz.highTideReferenceM, slrM,
       cImp: hz.runoffCoefImpervious, cPerv: hz.runoffCoefPervious, drainMmPerH: hz.drainCapacityMmPerH
-    }, placements, ctx.solutions, bound, ctx.cellAt);
+    }, placements, ctx.solutions, bound, ctx.cellAt, ctx.overflow);
     for (let i = 0; i < level.length; i++) if (r.level[i] > level[i]) level[i] = r.level[i];
     rain = r.catchments;
   }
@@ -518,7 +526,7 @@ export function runEcology(
   squeezeParams: { migrationM: number; builtBlockShare: number }
 ): EcologyResult {
   const hz = ctx.hazard;
-  const crest = barrierCrests(ctx.area, placements, ctx.solutions, ctx.segDefs, "central", isAllowed);
+  const crest = barrierCrests(ctx.area, placements, ctx.solutions, ctx.segDefs, "central", isAllowed, ctx.creekMouths);
   const built = ctx.builtShare ?? new Float32Array(ctx.elevM.length);
   const squeeze = horizons.map(({ label, slrM }) => {
     const tide = fillLevels(ctx.area, ctx.elevM, ctx.inScope, waterSource(ctx.area, "slr", hz, slrM), {

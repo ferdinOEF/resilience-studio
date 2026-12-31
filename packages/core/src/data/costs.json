@@ -1,0 +1,229 @@
+{
+  "_readme": "Cost and time ranges per solution, in rupees, scaled with the chosen size. `published` says which figure comes from the linked source; everything else is a planning range.",
+  "solutions": {
+    "mangrove": {
+      "per": "belt_ha",
+      "unit": "ha of belt",
+      "low": 45000,
+      "high": 90000,
+      "years": [
+        2,
+        3
+      ],
+      "basis": "Planting and four years of care. The lower figure is the input cost in CEEW's restoration study; the upper one allows for fencing and replanting.",
+      "url": "https://ceew.in/sites/default/files/ecological-mangrove-restoration.pdf",
+      "grounding": "placeholder_needs_calibration",
+      "published": "lower cost figure",
+      "benefits": "Fish nursery, carbon storage and birdlife; it grows stronger with age.",
+      "side_effects": "Needs tidal mudflat or low open shore, and takes years to mature. Views and boat access change."
+    },
+    "tidal_wetland_polder": {
+      "per": "areaHa",
+      "unit": "ha",
+      "low": 500000.0,
+      "high": 1500000.0,
+      "years": [
+        1,
+        2
+      ],
+      "basis": "Bund strengthening, new sluice gates and desilting of the fields.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Keeps khazan farming and fishing alive, and keeps salt water off the fields.",
+      "side_effects": "Needs agreement with tenants and the khazan associations. Bunds need care every year."
+    },
+    "wetland": {
+      "per": "areaHa",
+      "unit": "ha",
+      "low": 500000.0,
+      "high": 2000000.0,
+      "years": [
+        2,
+        3
+      ],
+      "basis": "Earthworks, planting and water control on public land; land purchase is not included.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Habitat, groundwater recharge and cooler surroundings.",
+      "side_effects": "Takes up open land. Must be kept free of silt, sewage and waste to go on storing water."
+    },
+    "mangrove_creek": {
+      "per": "creek_km",
+      "unit": "km of creek",
+      "low": 5000000.0,
+      "high": 20000000.0,
+      "years": [
+        2,
+        4
+      ],
+      "basis": "Bank reshaping and planting along the creek.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Creek habitat, shade and better water quality.",
+      "side_effects": "Roots catch litter, so the creek needs regular clearing. The effect on flooding is small."
+    },
+    "coastal_vegetation": {
+      "per": "strip_ha",
+      "unit": "ha of strip",
+      "low": 200000.0,
+      "high": 500000.0,
+      "years": [
+        2,
+        4
+      ],
+      "basis": "Native beach plants, sand fencing and two years of care.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Holds sand in place and shades the beach edge.",
+      "side_effects": "Closes part of the beach to walkers and vehicles while it grows."
+    },
+    "dune": {
+      "per": "frontage_km",
+      "unit": "km",
+      "low": 10000000.0,
+      "high": 30000000.0,
+      "years": [
+        1,
+        3
+      ],
+      "basis": "Sand placement, fencing and planting.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Keeps the beach and its nesting and recreation value.",
+      "side_effects": "May need more sand after severe storms. Changes the view from the promenade."
+    },
+    "seawall": {
+      "per": "wall_km",
+      "unit": "km",
+      "low": 480000000.0,
+      "high": 850000000.0,
+      "years": [
+        2,
+        3
+      ],
+      "basis": "Cost per kilometre from the Chellanam wall in Kerala. That wall faces the open sea, so a wall on the river should cost less.",
+      "url": "https://www.onmanorama.com/news/kerala/2025/07/02/chellanam-seawall-construction-minister-rajeeve-says-govt-approved-fund.html",
+      "grounding": "placeholder_needs_calibration",
+      "published": "cost per kilometre",
+      "benefits": "Works as soon as it is finished.",
+      "side_effects": "Can wash away the beach in front of it and stops mangroves moving inland as the sea rises. Rain behind it needs pumps."
+    },
+    "creek_gate": {
+      "per": "each",
+      "unit": "gate",
+      "low": 200000000.0,
+      "high": 600000000.0,
+      "years": [
+        2,
+        4
+      ],
+      "basis": "Gate, foundations and approach walls across a creek about 30 to 60 m wide.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Closes the gap that a wall along the river leaves open.",
+      "side_effects": "Holds rain inside while it is closed. Affects boats, fish movement and creek flushing."
+    },
+    "breakwater": {
+      "per": "frontage_km",
+      "unit": "km",
+      "low": 800000000.0,
+      "high": 2000000000.0,
+      "years": [
+        3,
+        5
+      ],
+      "basis": "Rock or concrete units placed offshore.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Calmer water behind it.",
+      "side_effects": "Can starve neighbouring beaches of sand. Lowers waves, not the water level."
+    },
+    "pumping_station": {
+      "per": "capacityM3s",
+      "unit": "m³/s of pumping",
+      "low": 10000000.0,
+      "high": 20000000.0,
+      "years": [
+        2,
+        2
+      ],
+      "basis": "Scaled from the Mala station, which cost ₹15 crore for an estimated 11.6 m³/s.",
+      "url": "https://www.constructionworld.in/urban-infrastructure/wastewater-and-sewage-treatment/goa---s-mala-gets-rs-15-cr-floodwater-pumping-station/42296",
+      "grounding": "placeholder_needs_calibration",
+      "published": "station cost",
+      "benefits": "Works during high tide, when outfalls are shut.",
+      "side_effects": "Needs power, fuel, trained staff and clean screens in every storm."
+    },
+    "retention_basin": {
+      "per": "volumeM3",
+      "unit": "m³ of storage",
+      "low": 1000,
+      "high": 2500,
+      "years": [
+        1,
+        2
+      ],
+      "basis": "Excavation, lining, inlets and outlets; underground tanks cost more.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Can double as a park or sports ground in the dry months.",
+      "side_effects": "Needs public land inside the catchment, and desilting before every monsoon."
+    },
+    "flap_gate": {
+      "per": "each",
+      "unit": "catchment",
+      "low": 10000000.0,
+      "high": 30000000.0,
+      "years": [
+        0.5,
+        1
+      ],
+      "basis": "Gates on the outfalls of one creek catchment.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Stops the tide from entering the drains.",
+      "side_effects": "Jams on litter and silt unless it is checked often."
+    },
+    "creek_desilting": {
+      "per": "addedCapacityM3s",
+      "unit": "m³/s added",
+      "low": 5000000.0,
+      "high": 15000000.0,
+      "years": [
+        0.5,
+        1
+      ],
+      "basis": "Dredging and disposal of silt. Repeated every year.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Quick to do before the monsoon.",
+      "side_effects": "The creek fills up again, so the cost returns every year. Disturbs creek life."
+    },
+    "check_dam": {
+      "per": "each",
+      "unit": "dam",
+      "low": 20000000.0,
+      "high": 60000000.0,
+      "years": [
+        1,
+        2
+      ],
+      "basis": "Small structure with spillway.",
+      "url": null,
+      "grounding": "placeholder_needs_calibration",
+      "published": null,
+      "benefits": "Stores water for the dry months.",
+      "side_effects": "Traps silt and can fail if it is overtopped."
+    }
+  }
+}

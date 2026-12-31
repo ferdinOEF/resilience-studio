@@ -1,5 +1,5 @@
 {
-  "_readme": "Hazard scenarios and the water-level model's parameters (model audit Phases 1-2, M11/M15/M16). Every hazard is one water level in metres above mean sea level (EGM2008), built at each water cell from the storm tide and river stage at the chosen return period plus sea-level rise, then spread over connected land (depth = water level - ground). Every number carries a grounding tag; placeholders are editable in Model assumptions. Phase 2 adds 'Heavy rain at high tide' (rain ponding in creek catchments while the outfalls are tide-locked) and removes the compound cap (M16).",
+  "_readme": "Hazard scenarios and the water-level model's parameters (model audit Phases 1-2, M11/M15/M16). Every hazard is one water level in metres above mean sea level (EGM2008), built at each water cell from the storm tide and river stage at the chosen return period plus sea-level rise, then spread over connected land (depth = water level - ground). Every number carries a grounding tag; modelling assumptions are editable in Model assumptions. Phase 2 adds 'Heavy rain at high tide' (rain ponding in creek catchments while the outfalls are tide-locked) and removes the compound cap (M16).",
   "components": {
     "storm": {
       "label": "Storm tide",
@@ -29,8 +29,8 @@
     },
     {
       "id": "compound",
-      "name": "Compound storm tide + river flood (stress test)",
-      "description": "Both at once, each at the chosen return period. A stress test, not a likely event: in IBTrACS (1987-2021) only 1 of 9 cyclonic storms within 300 km of the Mandovi mouth came in June-September (Nisarga, 2 June 2020), none in July-August when the river peaks (audit M16, docs/model-audit/LOG.md Phase 2). Panjim's recurring flood is heavy rain at high tide.",
+      "name": "Compound storm tide + river flood (both at once)",
+      "description": "Both at once, each at the chosen return period. A severe case, not a likely event: in IBTrACS (1987-2021) only 1 of 9 cyclonic storms within 300 km of the Mandovi mouth came in June-September (Nisarga, 2 June 2020), none in July-August when the river peaks (audit M16, docs/model-audit/LOG.md Phase 2). Panjim's recurring flood is heavy rain at high tide.",
       "formula": "WL = storm tide(RP) + SLR + river(x, RP) − mangrove − storage (no cap: the parts add in metres)"
     },
     {
@@ -68,7 +68,7 @@
       "value": 0.05,
       "unit": "per km",
       "grounding": "placeholder_needs_calibration",
-      "note": "River stage at a water cell = stage(RP) × exp(−λ_F × distance from the upstream edge), for the attenuation of the flood wave as the estuary widens towards the sea. Resolve with gauge records or a 1D/2D hydraulic model of the lower Mandovi. Range 0 to 2 x central (0-0.10 per km, placeholder, M4). Lower decay = more river water reaches the city = more hazardous.",
+      "note": "River stage at a water cell = stage(RP) × exp(−λ_F × distance from the upstream edge), for the attenuation of the flood wave as the estuary widens towards the sea. Resolve with gauge records or a 1D/2D hydraulic model of the lower Mandovi. Range 0 to 2 x central (0-0.10 per km, modelling assumption, M4). Lower decay = more river water reaches the city = more hazardous.",
       "low": 0.0,
       "high": 0.1,
       "moreHazardous": "lower"
@@ -78,7 +78,7 @@
       "value": 0.6,
       "unit": "m above EGM2008",
       "grounding": "reasoned_extrapolation",
-      "note": "Mean higher high water (MHHW) above mean sea level, range up to spring higher high water. Indian Naval Hydrographic Chart No. 2020, as quoted in Mormugao Port Trust's 2016 capital-dredging ToR (p. 6): MSL +1.3 m CD, MHHW +1.9 m CD, spring higher high water +2.3 m CD, so MHHW = +0.6 m and spring HHW = +1.0 m above MSL. Reasoned, not solid: (1) the values are for Mormugao harbour, about 10 km south of the Mandovi mouth, and are applied to Panjim unchanged; (2) the tool's elevations are relative to the EGM2008 geoid, and MSL at Mormugao is ASSUMED equal to EGM2008 there - that tie is unchecked (the PSMSL 1249 gauge record could test it). Sets the normal high tide that the river flood rides on, and the 'wet at every high tide' class (computed at the central value). The storm-tide levels already include the tide, so MHHW is NOT added to them; for storms it only caps what mangroves can remove (they act on the surge above MHHW).",
+      "note": "Mean higher high water (MHHW) above mean sea level, range up to spring higher high water. Indian Naval Hydrographic Chart No. 2020, as quoted in Mormugao Port Trust's 2016 capital-dredging ToR (p. 6): MSL +1.3 m CD, MHHW +1.9 m CD, spring higher high water +2.3 m CD, so MHHW = +0.6 m and spring HHW = +1.0 m above MSL. Reasoned, not solid: (1) the values are for Mormugao harbour, about 10 km south of the Mandovi mouth, and are applied to Panjim unchanged; (2) the tool's elevations are relative to the EGM2008 geoid, and MSL at Mormugao is ASSUMED equal to EGM2008 there - that tie is unchecked (the PSMSL 1249 gauge record could check it). Sets the normal high tide that the river flood rides on, and the 'wet at every high tide' class (computed at the central value). The storm-tide levels already include the tide, so MHHW is NOT added to them; for storms it only caps what mangroves can remove (they act on the surge above MHHW).",
       "low": 0.6,
       "high": 1.0,
       "moreHazardous": "higher",
@@ -104,7 +104,7 @@
       "citations": [
         "vafeidis2019"
       ],
-      "note": "How fast the storm-driven part of the water level drops as it spreads over land. Vafeidis et al. (2019) test 0 to 1.0 m/km in global assessments (wetland studies report up to 0.7 m/km; 1.0 m/km is their expert upper limit). Default 0 (plain bathtub). Applies only to the storm part: the tide, sea-level rise and river stage are not attenuated. Reasoned: a global sensitivity range, not a Panjim measurement. More attenuation = less flooding.",
+      "note": "How fast the storm-driven part of the water level drops as it spreads over land. Vafeidis et al. (2019) use 0 to 1.0 m/km in global assessments (wetland studies report up to 0.7 m/km; 1.0 m/km is their expert upper limit). Default 0 (plain bathtub). Applies only to the storm part: the tide, sea-level rise and river stage are not attenuated. Reasoned: a global sensitivity range, not a Panjim measurement. More attenuation = less flooding.",
       "low": 0.0,
       "high": 1.0,
       "moreHazardous": "lower"
@@ -117,7 +117,7 @@
       "citations": [
         "lwm_khazan"
       ],
-      "note": "Crest of the bunds (embankments) around khazan land. No bund line or crest survey is in the tool: the bund line is taken as the edge of the CZMP khazan mask, in every segment. 1.5 m is a placeholder set above spring high water (+1.0 m) because the bunds are known to keep out normal tides; it is not a measured height. Range 1.0-2.0 m (placeholder). Water crossing into khazan land from outside is held while its level is at or below the crest. Resolve with a bund survey (WRD / khazan tenant associations).",
+      "note": "Crest of the bunds (embankments) around khazan land. No bund line or crest survey is in the tool: the bund line is taken as the edge of the CZMP khazan mask, in every segment. 1.5 m is a modelling assumption set above spring high water (+1.0 m) because the bunds are known to keep out normal tides; it is not a measured height. Range 1.0-2.0 m (modelling assumption). Water crossing into khazan land from outside is held while its level is at or below the crest. Resolve with a bund survey (WRD / khazan tenant associations).",
       "low": 1.0,
       "high": 2.0,
       "moreHazardous": "lower"
@@ -130,7 +130,7 @@
       "unit": "hours",
       "moreHazardous": "lower",
       "grounding": "placeholder_needs_calibration",
-      "note": "The day's design rainfall (1-day depth at the return period) is taken to fall in one burst of this length, centred on high tide. Shorter = more intense = more of it falls while the outfalls are closed. Placeholder: no hourly rainfall record for Panjim was reachable; the city's engineers describe floods after about an hour of heavy rain at high tide (Gomantak Times, 22 Jun 2023). Resolve with IMD hourly (self-recording gauge) data for Panaji."
+      "note": "The day's design rainfall (1-day depth at the return period) is taken to fall in one burst of this length, centred on high tide. Shorter = more intense = more of it falls while the outfalls are closed. Modelling assumption: no hourly rainfall record for Panjim was reachable; the city's engineers describe floods after about an hour of heavy rain at high tide (Gomantak Times, 22 Jun 2023). Resolve with IMD hourly (self-recording gauge) data for Panaji."
     },
     "outfallInvertM": {
       "label": "Storm-drain outfall level",
@@ -140,7 +140,7 @@
       "unit": "m above MSL (EGM2008)",
       "moreHazardous": "lower",
       "grounding": "placeholder_needs_calibration",
-      "note": "Level of the drain outfalls into the creeks and the Mandovi. While the tide is above it the outfall cannot discharge. City engineers report outfalls 'getting submerged during some high tide scenarios' (Gomantak Times, 22 Jun 2023), so it is set below normal high tide (MHHW +0.6 m). The time the outfall is closed comes from a semi-diurnal tide (period 12.42 h, the M2 constituent) with amplitude = MHHW above MSL, raised by sea-level rise. Placeholder: no outfall survey. Resolve with the CCP / Imagine Panaji storm-drain survey. A lower outfall is submerged for longer each tide, so it is the more hazardous end of the range."
+      "note": "Level of the drain outfalls into the creeks and the Mandovi. While the tide is above it the outfall cannot discharge. City engineers report outfalls 'getting submerged during some high tide scenarios' (Gomantak Times, 22 Jun 2023), so it is set below normal high tide (MHHW +0.6 m). The time the outfall is closed comes from a semi-diurnal tide (period 12.42 h, the M2 constituent) with amplitude = MHHW above MSL, raised by sea-level rise. Modelling assumption: no outfall survey. Resolve with the CCP / Imagine Panaji storm-drain survey. A lower outfall is submerged for longer each tide, so it is the more hazardous end of the range."
     },
     "runoffCoefImpervious": {
       "label": "Runoff coefficient, roofs and roads",
@@ -238,13 +238,13 @@
     }
   },
   "riverStageByRp": {
-    "_readme": "River stage (m above the tide) at the upstream edge, by return period. All placeholders.",
+    "_readme": "River stage (m above the tide) at the upstream edge, by return period. All are modelling assumptions.",
     "1": {
       "label": "River stage, about 1-year",
       "value": 0.5,
       "unit": "m above the tide",
       "grounding": "placeholder_needs_calibration",
-      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Placeholder: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
+      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Modelling assumption: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
       "low": 0.25,
       "high": 1.0,
       "moreHazardous": "higher"
@@ -254,7 +254,7 @@
       "value": 1.0,
       "unit": "m above the tide",
       "grounding": "placeholder_needs_calibration",
-      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Placeholder: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
+      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Modelling assumption: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
       "low": 0.5,
       "high": 2.0,
       "moreHazardous": "higher"
@@ -264,7 +264,7 @@
       "value": 1.3,
       "unit": "m above the tide",
       "grounding": "placeholder_needs_calibration",
-      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Placeholder: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
+      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Modelling assumption: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
       "low": 0.65,
       "high": 2.6,
       "moreHazardous": "higher"
@@ -274,7 +274,7 @@
       "value": 1.5,
       "unit": "m above the tide",
       "grounding": "placeholder_needs_calibration",
-      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Placeholder: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
+      "note": "Monsoon river rise above the tide at the upstream (east) edge of the window. Modelling assumption: CWC Goa stage records are not published online in a usable form, and GloFAS reanalysis needs a Copernicus EWDS account, so neither could be fetched (22 Oct 2026). The 10-year value keeps the earlier reference stage (1.0 m, range 0.5-2.0 m, audit M4); the other return periods scale it by a judgement, not by data. Resolve with a CWC gauge series or GloFAS discharge at the Mandovi plus a rating curve.",
       "low": 0.75,
       "high": 3.0,
       "moreHazardous": "higher"

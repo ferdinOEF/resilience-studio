@@ -57,6 +57,8 @@ export interface Catchments {
   /** outlet sub-catchment per outlet cell (−1 elsewhere), and each sub-catchment's land cells sorted by spill level */
   subOfOutlet: Int32Array;
   subs: { catchment: number; cells: number[]; areaKm2: number }[];
+  /** the cells next to a cell */
+  nextTo: (i: number) => number[];
 }
 
 /**
@@ -160,7 +162,7 @@ export function deriveCatchments(area: DerivedArea, elevM: Float32Array, inScope
     }
   });
   for (const c of cells) for (const i of c) subs[subOfOutlet[root[i]]].cells.push(i);
-  return { defs, label: lab, spill, cells, areaKm2: cells.map((c) => c.length * g.data.cellAreaKm2), land, parent, upstreamFirst, pit, pits, subOfOutlet, subs };
+  return { defs, label: lab, spill, cells, areaKm2: cells.map((c) => c.length * g.data.cellAreaKm2), land, parent, upstreamFirst, pit, pits, subOfOutlet, subs, nextTo: (i) => neighbours(g, i) };
 }
 
 export interface RainInputs {
@@ -183,6 +185,18 @@ export function closedHours(outfallM: number, slrM: number, ampM: number): numbe
   return (M2_PERIOD_H / Math.PI) * Math.acos(x);
 }
 
+/**
+ * Creek water that rises above the lowest ground between two catchments spills from one into the other. The flow is
+ * that of a broad-crested weir, Q = C b h^1.5, over every pair of neighbouring cells the water stands above, for the
+ * length of the burst; the receiving catchment never ponds above the level that feeds it.
+ */
+export interface OverflowInput {
+  links: { from: number; to: number }[];
+  weirCoefficient: number;
+  /** width of one cell edge (m) */
+  cellWidthM: number;
+}
+
 export interface CatchmentResult {
   id: string;
   name: string;
@@ -195,6 +209,8 @@ export interface CatchmentResult {
   pumpedM3: number;
   retainedM3: number;
   storedM3: number;
+  /** water that spilled in from a neighbouring creek (m³) */
+  overflowInM3: number;
   backflow: boolean;
   /** highest ponding level among the catchment's outlet sub-catchments (m above MSL), −Infinity if nothing ponds */
   levelM: number;
@@ -231,7 +247,8 @@ export function rainLevels(
   placements: Placement[],
   solutions: Record<string, SolutionDef>,
   bound: Bound,
-  cellAt?: (lon: number, lat: number) => number
+  cellAt?: (lon: number, lat: number) => number,
+  overflow?: OverflowInput
 ): { level: Float64Array; catchments: CatchmentResult[] } {
   const level = new Float64Array(elevM.length).fill(-Infinity);
   // fill-and-spill state, shared by the catchments (each touches only its own cells)
@@ -257,7 +274,26 @@ export function rainLevels(
         steps.push(...applyDrainageEffect(eff, sol, pl, st, bound));
       }
     }
-    const runoff = (rate / 1000) * inp.burstH * aeff;
+    // overflow from a neighbouring creek already worked out (catchments are taken in order)
+    const spillIn: { j: number; v: number }[] = [];
+    let feedLevel = Infinity, overflowIn = 0;
+    for (const link of overflow?.links ?? []) {
+      if (link.to !== k || link.from >= k) continue;
+      for (const i of c.cells[link.from]) {
+        if (!(level[i] > elevM[i])) continue;
+        for (const j of c.nextTo(i)) {
+          if (!c.land[j] || c.label[j] !== k) continue;
+          const h = level[i] - Math.max(elevM[i], elevM[j]);
+          if (!(h > 0)) continue;
+          const v = overflow!.weirCoefficient * overflow!.cellWidthM * Math.pow(h, 1.5) * 3600 * inp.burstH;
+          spillIn.push({ j, v });
+          overflowIn += v;
+          feedLevel = feedLevel === Infinity ? level[i] : Math.max(feedLevel, level[i]);
+        }
+      }
+    }
+    const rainRunoff = (rate / 1000) * inp.burstH * aeff;
+    const runoff = rainRunoff + overflowIn;
     const runoffOpen = (rate / 1000) * openH * aeff;
     const drainCap = ((inp.drainMmPerH / 1000) * cells.length * cellAreaM2) / 3600 + st.addedCapacityM3s;
     const drained = Math.min(runoffOpen, drainCap * 3600 * openH);
@@ -266,6 +302,7 @@ export function rainLevels(
     const stored = Math.max(0, runoff - drained - pumped - retained);
     // fill-and-spill: each cell's share of the stored water runs downhill; depressions fill to their rim first
     const perCellM3 = (rate / 1000) * inp.burstH * cellAreaM2 * (runoff > 0 ? stored / runoff : 0);
+    for (const s of spillIn) acc[s.j] += runoff > 0 ? (s.v * stored) / runoff : 0;
     const pass = (i: number, v: number) => {
       const p = c.parent[i];
       if (p < 0) subVol[c.subOfOutlet[i]] += v; // an outlet cell on land
@@ -329,12 +366,17 @@ export function rainLevels(
       h = Math.max(h, hs);
     });
     for (const i of cells) if (local[i] > elevM[i]) level[i] = Math.max(level[i], local[i]);
+    if (overflowIn > 0) {
+      for (const i of cells) if (level[i] > feedLevel) level[i] = feedLevel > elevM[i] ? feedLevel : -Infinity;
+      h = Math.min(h, feedLevel);
+      steps.push({ label: "Spilled in from the neighbouring creek", formula: `creek water at up to ${feedLevel.toFixed(2)} m stands above the ground between the two catchments`, value: overflowIn, unit: "m³" });
+    }
     steps.unshift(
       { label: "Catchment area", formula: `${cells.length} cells, drains to ${d.name.split(" (")[0]}`, value: cells.length * cellAreaM2 / 1e6, unit: "km²" },
       { label: "Runoff area", formula: `Σ (${inp.cImp} × built share + ${inp.cPerv} × unbuilt) × cell area`, value: aeff / 1e6, unit: "km²" },
       { label: "Rain in the burst", formula: `${inp.depthMm.toFixed(0)} mm in ${inp.burstH} h, centred on high tide`, value: inp.depthMm, unit: "mm" },
       { label: "Outfall closed", formula: `tide above the outfall (${inp.outfallInvertM} m) for ${closedHours(inp.outfallInvertM, inp.slrM, inp.mhhwM).toFixed(1)} h of each ${M2_PERIOD_H} h cycle (amplitude ${inp.mhhwM} m${inp.slrM ? `, SLR ${inp.slrM.toFixed(2)} m` : ""})`, value: closedH, unit: "h" },
-      { label: "Runoff", formula: "rain × runoff area", value: runoff, unit: "m³" },
+      { label: "Runoff", formula: "rain × runoff area", value: rainRunoff, unit: "m³" },
       { label: "Drained while the outfall is open", formula: `${inp.drainMmPerH} mm/h over the catchment${st.addedCapacityM3s ? ` + ${st.addedCapacityM3s.toFixed(1)} m³/s added` : ""} for ${openH.toFixed(1)} h`, value: -drained, unit: "m³" }
     );
     if (pumped) steps.push({ label: "Pumped", formula: `${st.pumpM3s.toFixed(1)} m³/s for ${inp.burstH} h, at most the runoff left`, value: -pumped, unit: "m³" });
@@ -342,7 +384,7 @@ export function rainLevels(
     steps.push({ label: "Stored on land", formula: "runoff − drained − pumped − retained", value: stored, unit: "m³" });
     steps.push({ label: "Held in local hollows on the way down", formula: `${c.pits.filter((p) => p.catchment === k).length} hollows in the terrain fill to their rim, then spill on`, value: localM3, unit: "m³" });
     steps.push({ label: backflow ? "Highest ponding level near the creek (tide backs up the drains: no flap gate)" : "Highest ponding level near the creek (outfalls gated)", formula: `${nPonding} of ${nSubs} outlet sub-catchments pond; ${backflow ? `rain ponds on top of the high-tide level ${highTide.toFixed(2)} m in the drains` : "rain fills each one's lowest connected land"}`, value: h, unit: "m" });
-    return { id: d.id, name: d.name, areaKm2: c.areaKm2[k], runoffAreaM2: aeff, closedH, runoffM3: runoff, drainedM3: drained, pumpedM3: pumped, retainedM3: retained, storedM3: stored, backflow, levelM: h, localM3, subCatchments: nSubs, subCatchmentsPonding: nPonding, steps } satisfies CatchmentResult;
+    return { id: d.id, name: d.name, areaKm2: c.areaKm2[k], runoffAreaM2: aeff, closedH, runoffM3: runoff, drainedM3: drained, pumpedM3: pumped, retainedM3: retained, storedM3: stored, overflowInM3: overflowIn, backflow, levelM: h, localM3, subCatchments: nSubs, subCatchmentsPonding: nPonding, steps } satisfies CatchmentResult;
   });
   return { level, catchments: results };
 }

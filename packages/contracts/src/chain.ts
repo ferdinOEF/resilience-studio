@@ -39,7 +39,7 @@ export const WATER_LEVEL: ModelContract = parseContract({
   ],
   uncertainty: { kind: "band", description: "three runs: central, least favourable and most favourable ends of every ranged input (hazard, SLR, measures)" },
   calibration: { status: "uncalibrated", events: [], signed_off_by: null, signed_off_at: null },
-  registry_dependencies: ["hazards.*", "solutions.*", "areas.*", "datasets.dem", "datasets.crzGrid", "defenses"],
+  registry_dependencies: ["hazards.*", "solutions.*", "areas.*", "landslide.*", "datasets.dem", "datasets.crzGrid", "defenses"],
   agent: { runner: "in-process:@resilience/core.runEvent", retries: 1, timeout_s: 60 },
   grounding: "reasoned_extrapolation"
 });

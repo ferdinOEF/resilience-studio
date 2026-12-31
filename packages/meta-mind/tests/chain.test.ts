@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PORTED_CHAIN_CONTRACTS } from "@resilience/contracts";
 import { RETURN_PERIODS, type Placement } from "@resilience/core";
 import { buildSeed, MemoryStore, PANJIM, RegistryService, resolveAll } from "@resilience/registry";
-import { AUDIT_FORMAT, DeterministicLiaison, exportAudit, libraryCoverage, markStale, MemorySignOffStore, PANJIM_LIBRARY, portedChainAgents, SignOffQueue, StubMetaMind, type ScenarioSpec } from "../src";
+import { AUDIT_FORMAT, DeterministicLiaison, exportAudit, libraryCoverage, markStale, MemorySignOffStore, PANJIM_LIBRARY, portedChainAgents, scenarioKey, SignOffQueue, slrFromRegistry, slrInYear, StubMetaMind, type ScenarioSpec } from "../src";
 
 /** The regression scenario of packages/core/tests/regression.test.ts, so the chain can be checked against the pinned engine values. */
 const REGRESSION_PLACEMENTS: Placement[] = [
@@ -38,13 +38,13 @@ describe("the ported chain through the Liaison", () => {
     expect(run.handoffs.filter((h) => h.step > 0).length).toBeGreaterThan(0);
     // the pinned regression values (packages/core/tests/__snapshots__/regression.test.ts.snap, compound layer)
     const r = run.result!;
-    expect(r.totals.damage_inr.central).toBeCloseTo(3546746786.879244, 0);
-    expect(r.totals.people_affected.central).toBeCloseTo(4868.653914, 3);
-    expect(r.totals.buildings_wet.central).toBe(1496);
-    expect(r.annual!.ead_inr.central).toBeCloseTo(1288342475.559393, 0);
-    expect(r.annual!.people_per_year.central).toBeCloseTo(1827.360784, 3);
-    expect(r.annual!.ead_inr.low).toBeCloseTo(7969230934.587576, 0);
-    expect(r.per_segment.find((s) => s.id === "st_inez_ribandar")!.flooded_km2.central).toBeCloseTo(2.16445, 5);
+    expect(r.totals.damage_inr.central).toBeCloseTo(3646153346.2601876, 0);
+    expect(r.totals.people_affected.central).toBeCloseTo(4940.393345, 3);
+    expect(r.totals.buildings_wet.central).toBe(1537);
+    expect(r.annual!.ead_inr.central).toBeCloseTo(1369330862.3755698, 0);
+    expect(r.annual!.people_per_year.central).toBeCloseTo(1940.072736, 3);
+    expect(r.annual!.ead_inr.low).toBeCloseTo(8143824224.084098, 0);
+    expect(r.per_segment.find((s) => s.id === "st_inez_ribandar")!.flooded_km2.central).toBeCloseTo(2.197065, 5);
     expect(r.per_segment.find((s) => s.id === "miramar_caranzalem")!.flags).toContain("scour");
     // audit trail
     expect(run.registry_versions.length).toBeGreaterThan(40);
@@ -116,5 +116,37 @@ describe("framework rules", () => {
     const cov = libraryCoverage("panjim", PANJIM_LIBRARY, []);
     expect(cov.counts.total).toBe(4 * (1 + 2 * 3) * 1);
     expect(cov.counts.missing).toBe(cov.counts.total);
+  });
+});
+
+describe("pilot scenarios", () => {
+  const s = (o: Partial<ScenarioSpec>): ScenarioSpec => ({ place: "panjim", hazard: "rain", return_periods: [1, 10, 50, 100], horizon: "2050", pathway: "ssp245", solution_set: { id: "do-nothing", label: "Do nothing", placements: [] }, ...o });
+  const resolved = resolveAll(buildSeed().entries, PANJIM, { allowUnapproved: true });
+  it("interpolates sea-level rise between today, 2050 and 2100", () => {
+    const at = (year: number) => slrInYear(resolved, year, "ssp245", new Set()).central;
+    expect(at(2025)).toBe(0);
+    expect(at(2050)).toBeCloseTo(slrFromRegistry(resolved, "2050", "ssp245", new Set()).central, 9);
+    expect(at(2037.5)).toBeCloseTo(at(2050) / 2, 9);
+    expect(at(2075)).toBeCloseTo((at(2050) + at(2100)) / 2, 9);
+  });
+  it("gives different sizes and places different keys, and the same question one key", () => {
+    const set = (volumeM3: number, id = "a") => ({ id: "basin", label: "x", placements: [{ id, solutionId: "retention_basin", segmentId: "panjim_riverfront", params: { volumeM3, catchment: 1 } }] });
+    expect(scenarioKey(s({ solution_set: set(1000) }))).not.toBe(scenarioKey(s({ solution_set: set(2000) })));
+    expect(scenarioKey(s({ solution_set: set(1000) }))).toBe(scenarioKey(s({ solution_set: set(1000, "b") })));
+    expect(scenarioKey(s({ year: 2050 }))).toBe(scenarioKey(s({})));
+    expect(scenarioKey(s({ headline_rp: 50 }))).not.toBe(scenarioKey(s({ headline_rp: 10 })));
+  });
+  it("runs the landslide and sea-level hazards through the same chain", async () => {
+    for (const hazard of ["landslide", "slr"] as const) {
+      const run = await liaison(resolved).execute(new StubMetaMind().plan("q", s({ hazard, headline_rp: 50, horizon: "2100", pathway: "ssp585" })), "test");
+      expect(run.error).toBeNull();
+      expect(run.result!.totals.flooded_km2.central).toBeGreaterThan(0);
+      expect(run.result!.headline_return_period).toBe(50);
+    }
+  }, 60000);
+  it("the shared pilot user may decide its own proposal only when the pilot allows it", async () => {
+    const q = new SignOffQueue(new MemorySignOffStore(), true);
+    const item = await q.propose({ kind: "policy_finding", title: "t", reasoning: "r", payload: {}, proposed_by: "Pilot admin" });
+    expect((await q.decide(item.id, "approved", "Pilot admin")).status).toBe("approved");
   });
 });
