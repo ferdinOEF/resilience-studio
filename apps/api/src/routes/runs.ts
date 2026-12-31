@@ -77,7 +77,8 @@ runs.get("/", async (c) => {
   const all = await registryStore().all();
   const limit = Math.min(500, Math.max(1, Number(c.req.query("limit") ?? 100) || 100));
   const list = (await runStore().list({ place: c.req.query("place") ?? undefined, limit })).map((r) => markStale(r, all));
-  return c.json({ runs: list.map(summarize) });
+  // the registry versions a run read are on its own page; in a list they would be most of the response
+  return c.json({ runs: list.map((r) => ({ ...summarize(r), registry_versions: undefined })) });
 });
 
 runs.get("/library", async (c) => {
