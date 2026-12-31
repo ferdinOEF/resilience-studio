@@ -19,4 +19,9 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm --filter @resilience/studio exec playwright install --with-deps chromium
-      - run: pnpm --filter @resilience/studio smoke
+      - name: Click through the studio
+        run: |
+          (cd apps/api && PORT=3100 npx tsx src/dev.ts &)
+          (cd apps/studio && API_PROXY=http://localhost:3100 npx vite --port 5173 &)
+          for i in $(seq 1 40); do curl -sf localhost:5173/api/health > /dev/null && break; sleep 1; done
+          pnpm --filter @resilience/studio smoke

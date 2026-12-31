@@ -13,5 +13,8 @@ export * from "./engine/impact";
 export * from "./engine/ecology";
 export * from "./engine/rain";
 export * from "./engine/model";
+export * from "./engine/landslide";
 export * from "./engine/vectorize";
 export * from "./data/index";
+export * from "./data/scenario";
+export * from "./data/catalogue";

@@ -2,7 +2,7 @@
 import type { EntryValue, Grounding, Level, SourceType, Status } from "../api";
 
 export const LEVEL_LABEL: Record<Level, string> = { site: "site value", city: "city value", state: "state value", national: "national value", global: "global value" };
-export const GROUNDING_LABEL: Record<Grounding, string> = { solid_direct: "solid · direct", reasoned_extrapolation: "reasoned extrapolation", placeholder_needs_calibration: "placeholder · needs calibration" };
+export const GROUNDING_LABEL: Record<Grounding, string> = { solid_direct: "Published source", reasoned_extrapolation: "Derived from sources", modelling_assumption: "Modelling assumption" };
 export const STATUS_LABEL: Record<Status, string> = { draft: "draft", in_review: "in review", approved: "approved", superseded: "superseded" };
 export const SOURCE_TYPE_LABEL: Record<SourceType, string> = {
   peer_reviewed: "peer-reviewed",
@@ -13,7 +13,7 @@ export const SOURCE_TYPE_LABEL: Record<SourceType, string> = {
   expert_elicitation: "expert elicitation"
 };
 
-const GROUNDING_CLASS: Record<Grounding, string> = { solid_direct: "chip-ground-solid", reasoned_extrapolation: "chip-ground-reasoned", placeholder_needs_calibration: "chip-ground-placeholder" };
+const GROUNDING_CLASS: Record<Grounding, string> = { solid_direct: "chip-ground-solid", reasoned_extrapolation: "chip-ground-reasoned", modelling_assumption: "chip-ground-assumption" };
 
 export function fmtNum(n: number): string {
   if (!Number.isFinite(n)) return String(n);
@@ -66,7 +66,7 @@ export function StatusChip({ status }: { status: Status }) {
 
 export function PendingBadge({ n }: { n: number }) {
   if (!n) return null;
-  return <span className="chip chip-pending">{n} pending</span>;
+  return <span className="chip chip-pending">{n} to review</span>;
 }
 
 /** Where a value is shown, its level and grounding sit beside it. */

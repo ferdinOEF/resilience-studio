@@ -89,9 +89,9 @@ export function RegistryTable() {
       {data && !writesOk ? <div className="notice">{data.writes.reason ?? "The registry is read-only."}</div> : null}
 
       <div className="tiles">
-        <Tile label="Entries" n={counts?.total} sub={counts ? `${counts.placeholders} placeholder${counts.placeholders === 1 ? "" : "s"}` : undefined} />
+        <Tile label="Entries" n={counts?.total} sub={counts ? `${counts.modelling_assumptions} modelling assumptions` : undefined} />
         <Tile label="Approved" n={counts?.approved} />
-        <Tile label="In review" n={counts?.in_review} sub="versions awaiting a reviewer" />
+        <Tile label="In review" n={counts?.in_review} sub="versions to review" />
         <Tile label="Draft" n={counts?.draft} sub="versions" />
       </div>
 

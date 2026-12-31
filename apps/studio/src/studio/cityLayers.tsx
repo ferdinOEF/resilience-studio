@@ -1,6 +1,6 @@
 /**
  * The Panjim geometry every city-scale map draws (Tiswadi frame, the Census 2001 Panaji footprint, the traced field
- * bunds), the CRZ classes, the flood extent of a run, and the placeholder ward zones (admin preview only).
+ * bunds), the CRZ classes, the flood extent of a run, and the nine neighbourhoods.
  */
 import { useMemo } from "react";
 import type { Map as MLMap } from "maplibre-gl";
@@ -86,7 +86,7 @@ export function useExtentLayer(map: MLMap | null, data: FeatureCollection | null
 
 export const RISK_HEX: Record<1 | 2 | 3 | 4, string> = { 1: "#d9e6ec", 2: "#f3d3a6", 3: "#e9a96b", 4: "#d55a1f" };
 
-/** The placeholder ward zones joined to a class per zone id (rank among zones). */
+/** The neighbourhoods joined to a class per zone id (rank among zones). */
 export function zonesWithClass(zones: FeatureCollection | null, cls: Map<string, 1 | 2 | 3 | 4> | null, selected: string | null): FeatureCollection | null {
   if (!zones) return null;
   return {

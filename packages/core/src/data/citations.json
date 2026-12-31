@@ -46,7 +46,7 @@
     "fema_540_rule": {
       "short": "FEMA dune-removal criterion",
       "full": "FEMA. Guidance for Flood Risk Analysis and Mapping: Coastal Erosion — the \"540 square foot rule\": a frontal dune with less than 540 ft² (≈50.2 m²) of cross-sectional area above the 1%-annual-chance stillwater elevation is assumed to be removed during the base flood; one with at least that area is assumed to be retained (eroded by retreat). Criterion traces to FEMA's 1988 dune-erosion methodology.",
-      "usedFor": "Dune retained-vs-removed test by cross-sectional volume.",
+      "usedFor": "Dune retained-vs-removed check by cross-sectional volume.",
       "provenance": "this_pass"
     },
     "njseagrant_dune": {
@@ -352,7 +352,7 @@
     "osm": {
       "short": "OpenStreetMap",
       "full": "OpenStreetMap contributors (2026). OpenStreetMap data, via the Overpass API (admin relations, creeks, building footprints) and Nominatim (landmark positions, queried 2026-11-04). Open Database Licence (ODbL) 1.0. https://www.openstreetmap.org/copyright",
-      "usedFor": "Landmark positions behind the placeholder ward zones; creeks; administrative relation tags; building footprints in the exposure grid.",
+      "usedFor": "Landmark positions behind the neighbourhood zones; creeks; administrative relation tags; building footprints in the exposure grid.",
       "provenance": "this_pass"
     }
   }

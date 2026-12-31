@@ -10,18 +10,19 @@ import { refreshCounts, setSignOffPending } from "./counts";
 import { fmtDate } from "./format";
 import { SIGNOFF_KINDS, type SignOffItem, type SignOffKind, type SignOffList, type SignOffStatus } from "./types";
 
-export const KIND_LABEL: Record<SignOffKind, string> = { policy_finding: "policy finding", registry_edit: "registry edit", calibration_claim: "calibration claim", chain_sign_off: "chain sign-off" };
+export const KIND_LABEL: Record<SignOffKind, string> = { policy_finding: "Policy finding", registry_edit: "Registry edit", calibration_claim: "Check against a past event", chain_sign_off: "Whole chain review" };
 
 const CODE_HINT: Record<string, string> = {
   two_person: "Another reviewer or admin has to decide this item.",
   bad_state: "The item has already been decided.",
   invalid: "A rejection needs a note.",
-  read_only: "The queue is read-only: no database is connected.",
+  read_only: "The queue is read-only: changes are switched off here.",
   forbidden: "Your role cannot do this.",
-  unauthenticated: "Sign in again."
+  unauthenticated: "Reload the page and try again."
 };
 
 type Filter = "pending" | "approved" | "rejected" | "all";
+const FILTER_LABEL: Record<Filter, string> = { pending: "To review", approved: "Accepted", rejected: "Set aside", all: "All" };
 const FILTERS: Filter[] = ["pending", "approved", "rejected", "all"];
 
 interface ActionError {
@@ -31,7 +32,7 @@ interface ActionError {
 
 function StatusChip({ status }: { status: SignOffStatus }) {
   const cls = status === "approved" ? "chip-status-approved" : status === "rejected" ? "chip-rejected" : "chip-status-in_review";
-  return <span className={`chip ${cls}`}>{status}</span>;
+  return <span className={`chip ${cls}`}>{FILTER_LABEL[status].toLowerCase()}</span>;
 }
 
 export function SignOffQueue() {
@@ -71,11 +72,11 @@ export function SignOffQueue() {
     <div>
       <div className="adm-page-head">
         <div>
-          <div className="adm-section-label">Sign-off queue</div>
+          <div className="adm-section-label">Review</div>
           <h1 className="adm-title" style={{ marginTop: 4 }}>
-            Sign-off queue
+            Review queue
           </h1>
-          <div className="muted small">The Meta Mind proposes, never applies. Author ≠ reviewer; nothing is published without a human.</div>
+          <div className="muted small">The Meta Mind proposes; people decide. Accepting or setting aside a policy finding changes its label on the Policy board.</div>
         </div>
         {canPropose(user) ? (
           <button type="button" className="btn btn-primary" onClick={() => setShowPropose((s) => !s)} aria-expanded={showPropose}>
@@ -100,7 +101,7 @@ export function SignOffQueue() {
         <div className="chip-row" role="group" aria-label="Status filter">
           {FILTERS.map((f) => (
             <button key={f} type="button" className={`chip-filter${filter === f ? " is-active" : ""}`} onClick={() => setFilter(f)}>
-              {f}
+              {FILTER_LABEL[f]}
             </button>
           ))}
         </div>
@@ -150,14 +151,14 @@ function QueueRow({ item, open, onToggle, mayReview, onDecided }: { item: SignOf
 
   const decide = async (decision: "approve" | "reject") => {
     if (decision === "reject" && !note.trim()) {
-      setErr({ message: "A rejection needs a note.", code: "invalid" });
+      setErr({ message: "Write a short note first, so others know why it was set aside." });
       return;
     }
     setBusy(decision);
     setErr(null);
     try {
       const r = await api<{ item: SignOffItem }>(`/api/signoff/${encodeURIComponent(item.id)}/${decision}`, { method: "POST", json: { note: note.trim() || undefined } });
-      onDecided(`${r.item.id} ${r.item.status} by ${r.item.decided_by}.`);
+      onDecided(`${r.item.title}: ${FILTER_LABEL[r.item.status].toLowerCase()}.`);
     } catch (e) {
       setErr({ message: errorMessage(e), code: e instanceof ApiError ? e.code : undefined });
     } finally {
@@ -204,15 +205,15 @@ function QueueRow({ item, open, onToggle, mayReview, onDecided }: { item: SignOf
                 {mayReview && item.status === "pending" ? (
                   <div className="decide">
                     <div className="field">
-                      <label htmlFor={`note-${item.id}`}>Note (required to reject)</label>
+                      <label htmlFor={`note-${item.id}`}>Note (needed to set aside)</label>
                       <input id={`note-${item.id}`} className="input" value={note} onChange={(e) => setNote(e.target.value)} />
                     </div>
                     <div className="form-actions" style={{ marginTop: 10 }}>
                       <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => void decide("approve")}>
-                        {busy === "approve" ? "Approving…" : "Approve"}
+                        {busy === "approve" ? "Saving…" : "Accept"}
                       </button>
-                      <button type="button" className="btn" disabled={busy !== null || !note.trim()} onClick={() => void decide("reject")}>
-                        {busy === "reject" ? "Rejecting…" : "Reject"}
+                      <button type="button" className="btn" disabled={busy !== null} onClick={() => void decide("reject")}>
+                        {busy === "reject" ? "Saving…" : "Set aside"}
                       </button>
                     </div>
                     {err ? (
@@ -231,7 +232,7 @@ function QueueRow({ item, open, onToggle, mayReview, onDecided }: { item: SignOf
                 ) : null}
               </div>
               <div>
-                <div className="adm-section-label">Payload</div>
+                <div className="adm-section-label">Details</div>
                 <pre className="payload">{JSON.stringify(item.payload, null, 2)}</pre>
               </div>
             </div>
@@ -297,7 +298,7 @@ function ProposeForm({ onDone, onCancel }: { onDone: (item: SignOffItem) => void
           <textarea id="pr-reasoning" className="textarea" value={reasoning} onChange={(e) => setReasoning(e.target.value)} required />
         </div>
         <div className="field span2">
-          <label htmlFor="pr-payload">Payload (JSON) · what approval would do, machine-readable</label>
+          <label htmlFor="pr-payload">Details for the model (JSON, optional)</label>
           <textarea id="pr-payload" className="textarea mono" value={payload} onChange={(e) => setPayload(e.target.value)} style={{ minHeight: 56 }} />
           {payloadError ? <span className="err">{payloadError}</span> : null}
         </div>

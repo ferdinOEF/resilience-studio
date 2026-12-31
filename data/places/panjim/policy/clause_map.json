@@ -1,31 +1,746 @@
 {
-  "place": "panjim",
-  "note": "Seeded clause map (spec section 8, step 7): the six instruments of section 7 against the risks the chain models. Every cell is 'unassessed' until a clause-level assessment exists and is signed off by an expert. No status is asserted here; the Policy agent comes in a later phase.",
-  "states": {
-    "covered": "a clause in force addresses the modelled risk",
-    "partial": "a rule exists but its threshold or scope is outdated",
-    "gap": "no rule addresses the risk",
-    "conflict": "a rule blocks the best solution",
-    "unassessed": "not yet assessed"
+ "place": "panjim",
+ "note": "Rules checked against the risks the model covers. Meta Mind draft: a reading for discussion, not legal advice or expert opinion.",
+ "states": {
+  "covered": "a clause in force addresses the modelled risk",
+  "partial": "a rule exists but its threshold or scope is outdated",
+  "gap": "no rule addresses the risk",
+  "conflict": "a rule blocks the best solution"
+ },
+ "instruments": [
+  {
+   "id": "crz_2019",
+   "short": "CRZ 2019 / CZMP",
+   "title": "Coastal Regulation Zone Notification 2019 and the Goa CZMP"
   },
-  "instruments": [
-    { "id": "crz_2019", "short": "CRZ 2019 / CZMP", "title": "Coastal Regulation Zone Notification 2019 and the Goa CZMP" },
-    { "id": "dm_act_2005_sdmp_ddmp", "short": "District DM Plan", "title": "Disaster Management Act 2005; Goa SDMP 2024; North Goa DDMP 2022" },
-    { "id": "rp_goa_odp_panaji", "short": "Panaji ODP", "title": "Regional Plan for Goa and the Panaji Outline Development Plan" },
-    { "id": "goa_sapcc", "short": "State Climate Plan", "title": "Goa State Action Plan on Climate Change" },
-    { "id": "wetlands_rules_2017", "short": "Wetlands Rules", "title": "Wetlands (Conservation and Management) Rules 2017" },
-    { "id": "nbc_bye_laws", "short": "Building bye-laws", "title": "National Building Code and local building bye-laws" }
-  ],
-  "risks": [
-    { "id": "surge", "title": "Storm surge + cyclone", "chain_hazard": "surge" },
-    { "id": "flood", "title": "Monsoon river flood", "chain_hazard": "flood" },
-    { "id": "compound", "title": "Compound surge + river flood", "chain_hazard": "compound" },
-    { "id": "rain", "title": "Heavy rain at high tide", "chain_hazard": "rain" },
-    { "id": "slr", "title": "Sea-level rise 2050 / 2100", "chain_hazard": "slr" },
-    { "id": "khazan_bund_failure", "title": "Khazan bund failure", "chain_hazard": "compound" }
-  ],
-  "cells": [],
-  "default_state": "unassessed",
-  "clauses": [],
-  "findings": []
+  {
+   "id": "dm_act_2005_sdmp_ddmp",
+   "short": "District DM Plan",
+   "title": "Disaster Management Act 2005; Goa SDMP 2024; North Goa DDMP 2022"
+  },
+  {
+   "id": "rp_goa_odp_panaji",
+   "short": "Panaji ODP",
+   "title": "Regional Plan for Goa and the Panaji Outline Development Plan",
+   "note": "No public copy of the current Panaji plan was found, so this column is a judgement without clause numbers."
+  },
+  {
+   "id": "goa_sapcc",
+   "short": "State Climate Plan",
+   "title": "Goa State Action Plan on Climate Change"
+  },
+  {
+   "id": "wetlands_rules_2017",
+   "short": "Wetlands Rules",
+   "title": "Wetlands (Conservation and Management) Rules 2017"
+  },
+  {
+   "id": "nbc_bye_laws",
+   "short": "Building bye-laws",
+   "title": "National Building Code and local building bye-laws"
+  }
+ ],
+ "risks": [
+  {
+   "id": "surge",
+   "title": "Storm surge + cyclone",
+   "chain_hazard": "surge"
+  },
+  {
+   "id": "flood",
+   "title": "Monsoon river flood",
+   "chain_hazard": "flood"
+  },
+  {
+   "id": "compound",
+   "title": "Compound surge + river flood",
+   "chain_hazard": "compound"
+  },
+  {
+   "id": "rain",
+   "title": "Heavy rain at high tide",
+   "chain_hazard": "rain"
+  },
+  {
+   "id": "slr",
+   "title": "Sea-level rise 2050 / 2100",
+   "chain_hazard": "slr"
+  },
+  {
+   "id": "khazan_bund_failure",
+   "title": "Khazan bund failure",
+   "chain_hazard": "compound"
+  }
+ ],
+ "cells": [
+  {
+   "risk": "surge",
+   "instrument": "crz_2019",
+   "state": "partial",
+   "finding": "Shore works are possible with clearance, but no design surge level is set for them.",
+   "clause_ids": [
+    "crz-works",
+    "crz-erosion",
+    "crz-hazard"
+   ]
+  },
+  {
+   "risk": "surge",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "state": "partial",
+   "finding": "The plan prepares for cyclones and shelters. It gives no surge depth or surge map to plan evacuation by.",
+   "clause_ids": [
+    "dm-prone",
+    "dm-evac"
+   ]
+  },
+  {
+   "risk": "surge",
+   "instrument": "rp_goa_odp_panaji",
+   "state": "gap",
+   "finding": "City land-use planning does not appear to steer new building away from the surge zone.",
+   "clause_ids": []
+  },
+  {
+   "risk": "surge",
+   "instrument": "goa_sapcc",
+   "state": "partial",
+   "finding": "Mangroves and sea walls are named as protection, without places, sizes or dates.",
+   "clause_ids": [
+    "sa-slr"
+   ]
+  },
+  {
+   "risk": "surge",
+   "instrument": "wetlands_rules_2017",
+   "state": "partial",
+   "finding": "Tidal wetlands that slow a surge are protected only once notified, and coastal regulation land is left out.",
+   "clause_ids": [
+    "wr-scope",
+    "wr-convert"
+   ]
+  },
+  {
+   "risk": "surge",
+   "instrument": "nbc_bye_laws",
+   "state": "gap",
+   "finding": "No floor level is tied to surge depth for ground-floor homes near the river.",
+   "clause_ids": [
+    "nb-teri"
+   ]
+  },
+  {
+   "risk": "flood",
+   "instrument": "crz_2019",
+   "state": "partial",
+   "finding": "Old bunds and gates are recognised on the coastal map. The paragraphs checked do not say who keeps them in repair.",
+   "clause_ids": [
+    "crz-bund",
+    "crz-works"
+   ]
+  },
+  {
+   "risk": "flood",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "state": "covered",
+   "finding": "River flood is a named hazard, with duties, control rooms and a section on reducing it.",
+   "clause_ids": [
+    "dm-prone",
+    "dm-reduce"
+   ]
+  },
+  {
+   "risk": "flood",
+   "instrument": "rp_goa_odp_panaji",
+   "state": "partial",
+   "finding": "Fields and river edges are zoned, but flood storage is not given as a reason to keep them open.",
+   "clause_ids": []
+  },
+  {
+   "risk": "flood",
+   "instrument": "goa_sapcc",
+   "state": "covered",
+   "finding": "Flood gates, dredging and embankment repair are all named as actions.",
+   "clause_ids": [
+    "sa-gates",
+    "sa-dredge",
+    "sa-bund"
+   ]
+  },
+  {
+   "risk": "flood",
+   "instrument": "wetlands_rules_2017",
+   "state": "partial",
+   "finding": "Encroachment on notified wetlands is banned. Most fields that store river water here are not notified.",
+   "clause_ids": [
+    "wr-convert",
+    "wr-scope"
+   ]
+  },
+  {
+   "risk": "flood",
+   "instrument": "nbc_bye_laws",
+   "state": "gap",
+   "finding": "Flood-prone land is defined, but no higher floor level follows from it.",
+   "clause_ids": [
+    "nb-hazard",
+    "nb-teri"
+   ]
+  },
+  {
+   "risk": "compound",
+   "instrument": "crz_2019",
+   "state": "gap",
+   "finding": "The hazard line treats the sea alone. High river and surge together are not considered.",
+   "clause_ids": [
+    "crz-hazard"
+   ]
+  },
+  {
+   "risk": "compound",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "state": "gap",
+   "finding": "Cyclone and flood are planned for one at a time. The worst case here is both together.",
+   "clause_ids": [
+    "dm-prone"
+   ]
+  },
+  {
+   "risk": "compound",
+   "instrument": "rp_goa_odp_panaji",
+   "state": "gap",
+   "finding": "No sign that land use along the Mandovi is checked against both hazards together.",
+   "clause_ids": []
+  },
+  {
+   "risk": "compound",
+   "instrument": "goa_sapcc",
+   "state": "gap",
+   "finding": "Floods and sea-level rise are ranked by taluka, but not as one event.",
+   "clause_ids": [
+    "sa-rank"
+   ]
+  },
+  {
+   "risk": "compound",
+   "instrument": "wetlands_rules_2017",
+   "state": "partial",
+   "finding": "Khazans and marsh help in this event, but many fall outside the rules.",
+   "clause_ids": [
+    "wr-define",
+    "wr-scope"
+   ]
+  },
+  {
+   "risk": "compound",
+   "instrument": "nbc_bye_laws",
+   "state": "gap",
+   "finding": "No building rule covers surge and river flood together.",
+   "clause_ids": [
+    "nb-teri"
+   ]
+  },
+  {
+   "risk": "rain",
+   "instrument": "crz_2019",
+   "state": "conflict",
+   "finding": "Outfall gates, pumps and creek works sit in the tidal zone, so the measures that help most need coastal clearance first.",
+   "clause_ids": [
+    "crz-works",
+    "crz-buffer"
+   ]
+  },
+  {
+   "risk": "rain",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "state": "partial",
+   "finding": "Drain clearing is a yearly duty. High tide at the outfalls, which causes the worst flooding, is not addressed.",
+   "clause_ids": [
+    "dm-drain",
+    "dm-pwd"
+   ]
+  },
+  {
+   "risk": "rain",
+   "instrument": "rp_goa_odp_panaji",
+   "state": "gap",
+   "finding": "No land is set aside for storing rainwater in the St Inez and Ourem catchments.",
+   "clause_ids": []
+  },
+  {
+   "risk": "rain",
+   "instrument": "goa_sapcc",
+   "state": "partial",
+   "finding": "Flood gates are named. Pumps and storage for Panjim are not.",
+   "clause_ids": [
+    "sa-gates"
+   ]
+  },
+  {
+   "risk": "rain",
+   "instrument": "wetlands_rules_2017",
+   "state": "partial",
+   "finding": "Creek-side wetlands could store rain, but need notifying to be safe from filling.",
+   "clause_ids": [
+    "wr-scope",
+    "wr-convert"
+   ]
+  },
+  {
+   "risk": "rain",
+   "instrument": "nbc_bye_laws",
+   "state": "partial",
+   "finding": "Rainwater tanks are encouraged. There is no limit on how much rain a new building may send to the drain.",
+   "clause_ids": [
+    "nb-rain",
+    "nb-hazard"
+   ]
+  },
+  {
+   "risk": "slr",
+   "instrument": "crz_2019",
+   "state": "partial",
+   "finding": "Coastal plans must consider sea-level rise. No figure or year is given.",
+   "clause_ids": [
+    "crz-slr",
+    "crz-hazard"
+   ]
+  },
+  {
+   "risk": "slr",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "state": "gap",
+   "finding": "The district plan looks at today's hazards, not a higher sea.",
+   "clause_ids": []
+  },
+  {
+   "risk": "slr",
+   "instrument": "rp_goa_odp_panaji",
+   "state": "gap",
+   "finding": "Land use is planned without a sea-level allowance.",
+   "clause_ids": []
+  },
+  {
+   "risk": "slr",
+   "instrument": "goa_sapcc",
+   "state": "covered",
+   "finding": "Sea-level rise is measured, ranked by taluka and given its own action.",
+   "clause_ids": [
+    "sa-slr",
+    "sa-rank"
+   ]
+  },
+  {
+   "risk": "slr",
+   "instrument": "wetlands_rules_2017",
+   "state": "gap",
+   "finding": "No room is kept behind mangroves and marsh for them to move inland.",
+   "clause_ids": [
+    "wr-scope"
+   ]
+  },
+  {
+   "risk": "slr",
+   "instrument": "nbc_bye_laws",
+   "state": "gap",
+   "finding": "No sea-level allowance for floor levels, basements or drains.",
+   "clause_ids": [
+    "nb-teri"
+   ]
+  },
+  {
+   "risk": "khazan_bund_failure",
+   "instrument": "crz_2019",
+   "state": "partial",
+   "finding": "Bunds are recognised and repair is allowed with clearance. No inspection is required.",
+   "clause_ids": [
+    "crz-bund",
+    "crz-works"
+   ]
+  },
+  {
+   "risk": "khazan_bund_failure",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "state": "gap",
+   "finding": "Bund failure is not planned for, though it worsens surge flooding in the city.",
+   "clause_ids": []
+  },
+  {
+   "risk": "khazan_bund_failure",
+   "instrument": "rp_goa_odp_panaji",
+   "state": "partial",
+   "finding": "Khazan fields are kept as fields. Losing their bunds is not treated as a risk to the city behind.",
+   "clause_ids": []
+  },
+  {
+   "risk": "khazan_bund_failure",
+   "instrument": "goa_sapcc",
+   "state": "covered",
+   "finding": "Bund repair and strengthening are named, and past repairs are counted.",
+   "clause_ids": [
+    "sa-bund",
+    "sa-khazan"
+   ]
+  },
+  {
+   "risk": "khazan_bund_failure",
+   "instrument": "wetlands_rules_2017",
+   "state": "gap",
+   "finding": "Paddy fields are left out of the definition, so farmed khazans get no protection.",
+   "clause_ids": [
+    "wr-define"
+   ]
+  },
+  {
+   "risk": "khazan_bund_failure",
+   "instrument": "nbc_bye_laws",
+   "state": "gap",
+   "finding": "No building rule covers homes on land that depends on a bund.",
+   "clause_ids": [
+    "nb-teri"
+   ]
+  }
+ ],
+ "default_state": "partial",
+ "clauses": [
+  {
+   "id": "crz-buffer",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 2.1.1(a)(i)",
+   "text": "Mangrove stands over 1,000 m² get a 50 m buffer.",
+   "quote": false,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-erosion",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 5.1.2(i)(d)",
+   "text": "measures for control of erosion",
+   "quote": true,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-works",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 7(ii)",
+   "text": "Erosion Control Measures (like Bunds, Seawall, Groynes, Breakwaters, Submerged reef, Sand nourishment, etc.)",
+   "quote": true,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-hazard",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, Annexure IV, para 2",
+   "text": "The hazard line shall be used as a tool for disaster management plan for the coastal environment",
+   "quote": true,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-slr",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 10.1(i)",
+   "text": "Coastal plans consider the impact of sea-level rise and other natural disasters.",
+   "quote": false,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-dunes",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 4(ix)",
+   "text": "Dressing or altering active sand dunes is prohibited.",
+   "quote": false,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-bund",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 1(i), explanation (b)",
+   "text": "Where a bund or sluice gate was built before the notification, the high tide line follows it.",
+   "quote": false,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "crz-ii",
+   "instrument": "crz_2019",
+   "ref": "CRZ 2019, para 5.2(ii)",
+   "text": "In built-up coast, new buildings stay on the landward side of the existing road.",
+   "quote": false,
+   "url": "https://crz.elaw.in/crz2019.html"
+  },
+  {
+   "id": "dm-prone",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "ref": "North Goa District Disaster Management Plan 2022",
+   "text": "Our Taluka is prone to floods and cyclone.",
+   "quote": true,
+   "url": "https://sdma.goa.gov.in/sites/default/files/2022-09/DDMP%20North%20Goa.pdf"
+  },
+  {
+   "id": "dm-drain",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "ref": "North Goa District Disaster Management Plan 2022",
+   "text": "Mostly floods take place at many places due to drainage congestion which continues sometimes for long periods.",
+   "quote": true,
+   "url": "https://sdma.goa.gov.in/sites/default/files/2022-09/DDMP%20North%20Goa.pdf"
+  },
+  {
+   "id": "dm-pwd",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "ref": "North Goa District Disaster Management Plan 2022, PWD duties",
+   "text": "Inspect sewage and storm channels of cities, remove congestion and obstructions",
+   "quote": true,
+   "url": "https://sdma.goa.gov.in/sites/default/files/2022-09/DDMP%20North%20Goa.pdf"
+  },
+  {
+   "id": "dm-evac",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "ref": "North Goa District Disaster Management Plan 2022",
+   "text": "Identify the evacuation centres for each and every exposed area.",
+   "quote": true,
+   "url": "https://sdma.goa.gov.in/sites/default/files/2022-09/DDMP%20North%20Goa.pdf"
+  },
+  {
+   "id": "dm-reduce",
+   "instrument": "dm_act_2005_sdmp_ddmp",
+   "ref": "North Goa District Disaster Management Plan 2022, section 1.8",
+   "text": "Vulnerability reduction in flood-prone areas",
+   "quote": true,
+   "url": "https://sdma.goa.gov.in/sites/default/files/2022-09/DDMP%20North%20Goa.pdf"
+  },
+  {
+   "id": "sa-slr",
+   "instrument": "goa_sapcc",
+   "ref": "Goa State Action Plan on Climate Change, section 7.7",
+   "text": "Identify and explore natural mechanisms like increased mangroves or sea walls etc. to guard against sea level rises.",
+   "quote": true,
+   "url": "https://napccindia.moef.gov.in/resources/pdfs/goa-sapcc-2.0.pdf"
+  },
+  {
+   "id": "sa-gates",
+   "instrument": "goa_sapcc",
+   "ref": "Goa State Action Plan on Climate Change, section 7.7",
+   "text": "Identifying measures like creating flood control gates etc. for controlling flooding events.",
+   "quote": true,
+   "url": "https://napccindia.moef.gov.in/resources/pdfs/goa-sapcc-2.0.pdf"
+  },
+  {
+   "id": "sa-dredge",
+   "instrument": "goa_sapcc",
+   "ref": "Goa State Action Plan on Climate Change, section 3.4",
+   "text": "Timely dredging of rivers to be undertaken.",
+   "quote": true,
+   "url": "https://napccindia.moef.gov.in/resources/pdfs/goa-sapcc-2.0.pdf"
+  },
+  {
+   "id": "sa-bund",
+   "instrument": "goa_sapcc",
+   "ref": "Goa State Action Plan on Climate Change, section 3.4",
+   "text": "Embankments along river borders need immediate repair, and strengthening for the rising sea.",
+   "quote": false,
+   "url": "https://napccindia.moef.gov.in/resources/pdfs/goa-sapcc-2.0.pdf"
+  },
+  {
+   "id": "sa-khazan",
+   "instrument": "goa_sapcc",
+   "ref": "Goa State Action Plan on Climate Change, section 2.6",
+   "text": "about 750 ha of Khazan paddy land have been protected and about 1.94 km of long bunds are repaired.",
+   "quote": true,
+   "url": "https://napccindia.moef.gov.in/resources/pdfs/goa-sapcc-2.0.pdf"
+  },
+  {
+   "id": "sa-rank",
+   "instrument": "goa_sapcc",
+   "ref": "Goa State Action Plan on Climate Change, executive summary",
+   "text": "Salcete, Tiswadi and Bardez are named most vulnerable to floods and sea-level rise.",
+   "quote": false,
+   "url": "https://napccindia.moef.gov.in/resources/pdfs/goa-sapcc-2.0.pdf"
+  },
+  {
+   "id": "wr-convert",
+   "instrument": "wetlands_rules_2017",
+   "ref": "Wetlands Rules 2017, rule 4",
+   "text": "Converting a wetland to another use, including any encroachment, is prohibited.",
+   "quote": false,
+   "url": "https://www.legitquest.com/act/wetlands-conservation-and-management-rules-2017/C3A4"
+  },
+  {
+   "id": "wr-scope",
+   "instrument": "wetlands_rules_2017",
+   "ref": "Wetlands Rules 2017, rule 3",
+   "text": "The rules cover Ramsar sites and wetlands a government has notified, and leave out land under the coastal regulation zone rules.",
+   "quote": false,
+   "url": "https://www.legitquest.com/act/wetlands-conservation-and-management-rules-2017/C3A4"
+  },
+  {
+   "id": "wr-define",
+   "instrument": "wetlands_rules_2017",
+   "ref": "Wetlands Rules 2017, rule 2(1)(g)",
+   "text": "Paddy fields and structures built for salt or fish farming do not count as wetlands.",
+   "quote": false,
+   "url": "https://www.legitquest.com/act/wetlands-conservation-and-management-rules-2017/C3A4"
+  },
+  {
+   "id": "nb-hazard",
+   "instrument": "nbc_bye_laws",
+   "ref": "Goa Land Development and Building Construction Regulations 2010, definition 88",
+   "text": "other areas can be flooded under conditions of heavy intensity rains, inundation in depressions, back flow in drains.",
+   "quote": true,
+   "url": "https://tcp.goa.gov.in/wp-content/uploads/2017/GLDBCR_2010/regulations/1011-24-SI-OG.pdf"
+  },
+  {
+   "id": "nb-rain",
+   "instrument": "nbc_bye_laws",
+   "ref": "Goa Land Development and Building Construction Regulations 2010, definitions 71 to 75 and annexure V",
+   "text": "Rainwater harvesting tanks, recharge wells and permeable trenches are defined, and left out of the floor-area count.",
+   "quote": false,
+   "url": "https://tcp.goa.gov.in/wp-content/uploads/2017/GLDBCR_2010/regulations/1011-24-SI-OG.pdf"
+  },
+  {
+   "id": "nb-teri",
+   "instrument": "nbc_bye_laws",
+   "ref": "TERI policy brief on urban climate resilience in Goa",
+   "text": "Currently, building bylaws do not specifically cover flood risk management or heat stress issues.",
+   "quote": true,
+   "url": "https://www.teriin.org/policybrief/files/urban-climate-resilience-goa/files/basic-html/page9.html"
+  }
+ ],
+ "findings": [],
+ "solution_fit": {
+  "mangrove": {
+   "state": "covered",
+   "text": "Protected by coastal rules, with a 50 m buffer. Planting needs forest department and coastal authority agreement.",
+   "clause_ids": [
+    "crz-buffer",
+    "sa-slr"
+   ],
+   "risk": "surge",
+   "instrument": "crz_2019"
+  },
+  "tidal_wetland_polder": {
+   "state": "partial",
+   "text": "Bund repair is recognised in coastal rules. Farmed khazans are outside the Wetlands Rules, so tenants' associations matter most.",
+   "clause_ids": [
+    "crz-bund",
+    "sa-bund",
+    "wr-define"
+   ],
+   "risk": "khazan_bund_failure",
+   "instrument": "crz_2019"
+  },
+  "wetland": {
+   "state": "partial",
+   "text": "Conversion is banned once a wetland is notified. A new one should be notified early.",
+   "clause_ids": [
+    "wr-convert",
+    "wr-scope"
+   ],
+   "risk": "rain",
+   "instrument": "wetlands_rules_2017"
+  },
+  "mangrove_creek": {
+   "state": "covered",
+   "text": "Planting along the creek fits coastal rules.",
+   "clause_ids": [
+    "crz-buffer"
+   ],
+   "risk": "rain",
+   "instrument": "crz_2019"
+  },
+  "coastal_vegetation": {
+   "state": "covered",
+   "text": "Planting fits coastal rules where the dune itself is not altered.",
+   "clause_ids": [
+    "crz-dunes"
+   ],
+   "risk": "surge",
+   "instrument": "crz_2019"
+  },
+  "dune": {
+   "state": "partial",
+   "text": "Rebuilding a dune helps, but active dunes may not be dressed or altered, so design it with the coastal authority.",
+   "clause_ids": [
+    "crz-dunes",
+    "crz-works"
+   ],
+   "risk": "surge",
+   "instrument": "crz_2019"
+  },
+  "seawall": {
+   "state": "partial",
+   "text": "Allowed as erosion control with coastal clearance.",
+   "clause_ids": [
+    "crz-works",
+    "crz-erosion"
+   ],
+   "risk": "surge",
+   "instrument": "crz_2019"
+  },
+  "creek_gate": {
+   "state": "partial",
+   "text": "Needs coastal clearance. The state climate plan asks for flood control gates.",
+   "clause_ids": [
+    "crz-works",
+    "sa-gates"
+   ],
+   "risk": "compound",
+   "instrument": "crz_2019"
+  },
+  "breakwater": {
+   "state": "partial",
+   "text": "Allowed as erosion control with coastal clearance and study of the shore on either side.",
+   "clause_ids": [
+    "crz-works"
+   ],
+   "risk": "surge",
+   "instrument": "crz_2019"
+  },
+  "pumping_station": {
+   "state": "partial",
+   "text": "Fits the drainage duties. The outfall in the tidal zone needs coastal clearance.",
+   "clause_ids": [
+    "dm-pwd",
+    "crz-works"
+   ],
+   "risk": "rain",
+   "instrument": "crz_2019"
+  },
+  "retention_basin": {
+   "state": "gap",
+   "text": "No land is set aside for storing rain in the city.",
+   "clause_ids": [
+    "nb-rain"
+   ],
+   "risk": "rain",
+   "instrument": "rp_goa_odp_panaji"
+  },
+  "flap_gate": {
+   "state": "partial",
+   "text": "Named by the state climate plan. The outfall needs coastal clearance.",
+   "clause_ids": [
+    "sa-gates",
+    "crz-works"
+   ],
+   "risk": "rain",
+   "instrument": "crz_2019"
+  },
+  "creek_desilting": {
+   "state": "conflict",
+   "text": "A yearly duty, but the 50 m mangrove buffer limits machinery along the creek.",
+   "clause_ids": [
+    "dm-pwd",
+    "crz-buffer"
+   ],
+   "risk": "rain",
+   "instrument": "crz_2019"
+  },
+  "check_dam": {
+   "state": "partial",
+   "text": "A river works decision upstream; the city plans do not mention it.",
+   "clause_ids": [
+    "sa-dredge"
+   ],
+   "risk": "flood",
+   "instrument": "rp_goa_odp_panaji"
+  }
+ }
 }

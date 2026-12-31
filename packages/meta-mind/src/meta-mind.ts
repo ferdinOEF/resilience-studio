@@ -30,7 +30,7 @@ export class StubMetaMind implements MetaMindAgent {
     const refs: Outlay["references"] = [];
     const parts: string[] = [];
     if (run.status !== "ok" || !run.result) {
-      parts.push(`Run ${run.id} did not complete (${run.status}${run.error ? `: ${run.error}` : ""}); nothing to read.`);
+      parts.push(`This run did not complete (${run.status}${run.error ? `: ${run.error}` : ""}); nothing to read.`);
     } else {
       const r = run.result;
       const rp = r.headline_return_period;
@@ -43,10 +43,10 @@ export class StubMetaMind implements MetaMindAgent {
       }
       const worst = [...r.per_segment].sort((a, b) => b.flooded_km2.central - a.flooded_km2.central)[0];
       if (worst) refs.push({ label: `segment with the largest flooded area, central: ${worst.id}`, run_id: run.id, path: `result.per_segment[id=${worst.id}].flooded_km2.central` });
-      parts.push(`Run ${run.id} on ${run.plan.scenario.place}: ${run.plan.scenario.hazard}, return periods ${run.plan.scenario.return_periods.join("/")}, ${run.plan.scenario.horizon} ${run.plan.scenario.pathway}, solution set "${run.plan.scenario.solution_set.label}".`);
+      parts.push(`This run covers Panjim: ${run.plan.scenario.hazard}, return periods ${run.plan.scenario.return_periods.join("/")}, ${run.plan.scenario.horizon} ${run.plan.scenario.pathway}, solution set "${run.plan.scenario.solution_set.label}".`);
       parts.push(`The chain ran ${run.steps.length} steps with ${run.handoffs.filter((h) => h.ok).length} of ${run.handoffs.length} hand-offs passing validation.`);
-      parts.push(run.chain_signed_off ? "Every model in the chain was signed off: the studio may show these results." : "The chain is not signed off: results stay on the admin side.");
-      if (run.stale) parts.push("A registry value used here has since been superseded: the run is stale and must be re-run before use.");
+      parts.push(run.chain_signed_off ? "Every model in the chain was signed off." : "No calibration event is recorded for this chain: use the results for planning discussion.");
+      if (run.stale) parts.push("A registry value used here has changed since this run. Opening the scenario again uses the new value.");
       const flags = r.per_segment.flatMap((s) => s.flags.map((f) => `${s.id}: ${f}`));
       if (flags.length) parts.push(`Flags raised by the models: ${flags.join("; ")}.`);
     }

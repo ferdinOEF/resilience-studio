@@ -41,7 +41,8 @@ export class MemoryStore implements RegistryStore {
 
 /** The review workflow over any store: the API calls these, the admin UI calls the API. */
 export class RegistryService {
-  constructor(private store: RegistryStore) {}
+  /** `allowSelf`: in the open pilot everyone shares one user, who may review its own entries */
+  constructor(private store: RegistryStore, private allowSelf = false) {}
 
   async propose(input: unknown, author: string): Promise<RegistryEntry> {
     const id = (input as { id?: string })?.id;
@@ -61,14 +62,14 @@ export class RegistryService {
   async approve(versionId: string, reviewer: string, note: string | null = null): Promise<RegistryEntry> {
     const row = await this.mustGet(versionId);
     const siblings = await this.store.versions(row.id);
-    const { approved, superseded } = approve(row, reviewer, siblings, note);
+    const { approved, superseded } = approve(row, reviewer, siblings, note, undefined, this.allowSelf);
     await this.store.update([approved, ...superseded]);
     return approved;
   }
 
   async reject(versionId: string, reviewer: string, note: string): Promise<RegistryEntry> {
     const row = await this.mustGet(versionId);
-    const next = reject(row, reviewer, note);
+    const next = reject(row, reviewer, note, this.allowSelf);
     await this.store.update([next]);
     return next;
   }

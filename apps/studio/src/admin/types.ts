@@ -4,7 +4,7 @@
  */
 import type { Grounding } from "../api";
 
-export const HAZARDS = ["surge", "flood", "compound", "rain"] as const;
+export const HAZARDS = ["rain", "surge", "flood", "compound", "slr", "landslide"] as const;
 export const RETURN_PERIODS = [1, 10, 50, 100] as const;
 export const HORIZONS = ["today", "2050", "2100"] as const;
 export const PATHWAYS = ["ssp126", "ssp245", "ssp585"] as const;
@@ -19,7 +19,7 @@ export type Pathway = (typeof PATHWAYS)[number];
 export type Bound = (typeof BOUNDS)[number];
 export type Bounds = Record<Bound, number>;
 export type RunStatus = "planned" | "running" | "ok" | "failed";
-export type CalibrationStatus = "uncalibrated" | "calibrated" | "signed_off";
+export type CalibrationStatus = "no_event_recorded" | "calibrated" | "signed_off";
 
 export interface ScenarioSpec {
   place: string;
@@ -29,6 +29,10 @@ export interface ScenarioSpec {
   pathway: Pathway;
   solution_set: { id: string; label: string; placements: unknown[] };
   bunds_failed?: boolean;
+  year?: number;
+  headline_rp?: ReturnPeriod;
+  mala?: "working" | "stopped" | "before_2023";
+  without?: ("mangroves" | "khazans")[];
 }
 
 export interface Transform {
@@ -105,6 +109,10 @@ export interface RunResult {
   per_segment: { id: string; shoreline_wl_m: Bounds; flooded_km2: Bounds; people: number | null; damage_inr: number | null; flags: string[] }[];
   annual: { ead_inr: Bounds; people_per_year: Bounds } | null;
   by_return_period: { rp: ReturnPeriod; damage_inr: Bounds; people: Bounds }[];
+  /** people living in cells with any water at the headline event, central bound */
+  people_in_flood?: number;
+  ecology?: { mangrove_gained_ha: number; wetland_gained_ha: number; khazan_restored_ha: number; creek_habitat_ha: number; mangrove_ha: number; mangrove_squeezed_ha: number; khazan_overtopped_ha: number | null };
+  notes?: string[];
   depth_cell_count?: number;
 }
 
@@ -134,7 +142,7 @@ export interface RunSummary extends RunBase {
   steps: number;
   handoffs: { total: number; failed: number };
   log_entries: number;
-  result: Pick<RunResult, "totals" | "headline_return_period" | "per_segment" | "annual" | "by_return_period"> | null;
+  result: Pick<RunResult, "totals" | "headline_return_period" | "per_segment" | "annual" | "by_return_period" | "people_in_flood" | "ecology" | "notes"> | null;
 }
 
 /** GET /api/runs/:id -> {run: RunRecord, outlay}; depth cells are left out unless ?cells=1. */

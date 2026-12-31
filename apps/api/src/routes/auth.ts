@@ -1,11 +1,11 @@
 import { Hono } from "hono";
-import { clearSession, ensureBootstrapAdmin, issueMagicLink, listUsers, redeemMagicLink, requireUser, ROLES, sessionUser, setSession, upsertUser, type Role } from "../auth";
+import { clearSession, ensureBootstrapAdmin, issueMagicLink, listUsers, redeemMagicLink, requireUser, ROLES, realUser, sessionUser, setSession, pilotOpen, upsertUser, type Role } from "../auth";
 
 export const auth = new Hono();
 
 auth.get("/me", (c) => {
   const user = sessionUser(c);
-  return c.json({ user, roles: ROLES });
+  return c.json({ user, roles: ROLES, pilot: pilotOpen() && !realUser(c) });
 });
 
 auth.post("/request-link", async (c) => {

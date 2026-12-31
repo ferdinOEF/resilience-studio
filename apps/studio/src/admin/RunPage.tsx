@@ -116,8 +116,9 @@ export function RunPage({ id }: { id: string }) {
           <h1 className="adm-title" style={{ marginTop: 4 }}>
             <span className="mono" style={{ fontSize: 18 }}>
               {run.id}
-            </span>{" "}
-            · {HAZARD_LABEL[s.hazard] ?? s.hazard} · {s.solution_set.label}
+            </span>
+            <br />
+            {HAZARD_LABEL[s.hazard] ?? s.hazard} · {s.solution_set.label}
           </h1>
           <div className="muted small" style={{ marginTop: 4 }}>
             Requested by <span className="mono">{run.requested_by}</span> · {fmtDate(run.created_at)} · duration {fmtDuration(run.duration_ms)} · RP {s.return_periods.map((r) => `1:${r}`).join(" / ")} · {HORIZON_LABEL[s.horizon]} · {PATHWAY_LABEL[s.pathway]}
@@ -181,7 +182,7 @@ export function RunPage({ id }: { id: string }) {
                 {c.summary ? <GroundingChip grounding={c.summary.grounding} /> : null}
                 <span className={`chip chain-status chain-status-${c.status.replace(" ", "-")}`}>{c.status}</span>
               </div>
-              {c.calibrationAtRun ? <div className="small muted">{c.calibrationAtRun.replace("_", " ")} at run time</div> : null}
+              
             </button>
           </div>
         ))}
@@ -231,7 +232,7 @@ export function RunPage({ id }: { id: string }) {
               ))}
               {outlay.references.length === 0 ? <li className="muted">Nothing to reference: the run did not complete.</li> : null}
             </ul>
-            {outlay.proposals.length ? <div className="small muted">{outlay.proposals.length} proposals for the sign-off queue.</div> : null}
+            {outlay.proposals.length ? <div className="small muted">{outlay.proposals.length} proposals for the review queue.</div> : null}
           </>
         ) : (
           <div className="muted">Loading…</div>

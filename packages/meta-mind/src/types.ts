@@ -10,7 +10,7 @@
  *                 Never alter inputs, never tune parameters.
  */
 import type { Handoff, HandoffCheck, ModelContract } from "@resilience/contracts";
-import type { Bound, Placement, ReturnPeriod, ScenarioId } from "@resilience/core";
+import type { Bound, LostHabitat, MalaStation, Placement, ReturnPeriod, ScenarioId } from "@resilience/core";
 import type { UsedVersion } from "@resilience/registry";
 
 export type Tier = "meta-mind" | "liaison" | "model-agent" | "validator" | "framework";
@@ -25,7 +25,16 @@ export interface ScenarioSpec {
   pathway: "ssp126" | "ssp245" | "ssp585";
   /** "do-nothing" = today's measures only (the baseline); otherwise the solution set placed on top */
   solution_set: { id: string; label: string; placements: Placement[] };
+  /** khazan and field bunds have failed: water enters behind them freely */
   bunds_failed?: boolean;
+  /** a year between the horizons: sea-level rise is interpolated (2025 = no rise); overrides `horizon` */
+  year?: number;
+  /** the return period whose map and totals are the headline; defaults to 1-in-100 when it is among those run */
+  headline_rp?: ReturnPeriod;
+  /** Mala's flood pumping station (opened July 2023) */
+  mala?: MalaStation;
+  /** today's mangroves or khazans taken away, to show what they are worth */
+  without?: LostHabitat[];
 }
 
 /** A parameter change the Meta Mind requested through the framework rules: it becomes a logged scenario variant. */
@@ -104,6 +113,12 @@ export interface RunResult {
   /** at the headline return period */
   headline_return_period: ReturnPeriod;
   per_segment: { id: string; shoreline_wl_m: Record<Bound, number>; flooded_km2: Record<Bound, number>; people: number | null; damage_inr: number | null; flags: string[] }[];
+  /** people living in cells with any water at the headline event, central bound */
+  people_in_flood?: number;
+  /** habitat reported beside the flood result (central bound) */
+  ecology?: { mangrove_gained_ha: number; wetland_gained_ha: number; khazan_restored_ha: number; creek_habitat_ha: number; mangrove_ha: number; mangrove_squeezed_ha: number; khazan_overtopped_ha: number | null };
+  /** what was limited or counted once when the measures were put together */
+  notes?: string[];
   annual: { ead_inr: Record<Bound, number>; people_per_year: Record<Bound, number> } | null;
   by_return_period: { rp: ReturnPeriod; damage_inr: Record<Bound, number>; people: Record<Bound, number> }[];
   /** per cell depth at the headline return period, central bound, newly flooded or behind bunds; for the map */

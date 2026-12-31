@@ -6,6 +6,7 @@ import { Hono, type Context } from "hono";
 import { diffVersions, groupById, PANJIM, RegistryError, resolveAll, currentVersion, type Place, type RegistryEntry } from "@resilience/registry";
 import { registryService, registryStore, writesAllowed } from "../registry";
 import { requireUser, sessionUser } from "../auth";
+import { inbound } from "../pilot/guards";
 
 export const registry = new Hono();
 
@@ -23,7 +24,7 @@ function fail(c: Context, e: unknown) {
   throw e;
 }
 
-/** Summary per id: the current version at each level, counts, and whether anything is awaiting review. */
+/** Summary per id: the current version at each level, counts, and whether anything is in review. */
 registry.get("/", async (c) => {
   const all = await registryStore().all();
   const q = (c.req.query("q") ?? "").toLowerCase();
@@ -39,7 +40,7 @@ registry.get("/", async (c) => {
   }
   out.sort((a, b) => a.id.localeCompare(b.id));
   const current = [...groupById(all).values()].map((vs) => currentVersion(vs, ["approved", "in_review", "draft"])).filter((v): v is RegistryEntry => !!v);
-  const counts = { total: current.length, approved: current.filter((o) => o.status === "approved").length, in_review: all.filter((v) => v.status === "in_review").length, draft: all.filter((v) => v.status === "draft").length, placeholders: current.filter((o) => o.grounding === "placeholder_needs_calibration").length, shown: out.length };
+  const counts = { total: current.length, approved: current.filter((o) => o.status === "approved").length, in_review: all.filter((v) => v.status === "in_review").length, draft: all.filter((v) => v.status === "draft").length, modelling_assumptions: current.filter((o) => o.grounding === "placeholder_needs_calibration").length, shown: out.length };
   return c.json({ entries: out, counts, writes: writesAllowed() });
 });
 
@@ -47,7 +48,7 @@ registry.get("/", async (c) => {
 registry.get("/resolve", async (c) => {
   const all = await registryStore().all();
   const admin = c.req.query("admin") === "1";
-  if (admin && !sessionUser(c)) return c.json({ error: "Sign in required for unapproved values", code: "unauthenticated" }, 401);
+  if (admin && !sessionUser(c)) return c.json({ error: "Sign in required", code: "unauthenticated" }, 401);
   const resolved = resolveAll(all, placeOf(c.req.query("place")), { allowUnapproved: admin });
   const out: Record<string, { version_id: string; value: RegistryEntry["value"]; unit: string; level_used: string; level_label: string; grounding: string; status: string; citation: string; citation_ids: string[]; overrode: string[] }> = {};
   for (const [id, r] of resolved) out[id] = { version_id: r.entry.version_id, value: r.entry.value, unit: r.entry.unit, level_used: r.levelUsed, level_label: r.levelLabel, grounding: r.entry.grounding, status: r.entry.status, citation: r.entry.source.citation, citation_ids: r.entry.source.citation_ids, overrode: r.overrode };
@@ -81,7 +82,7 @@ registry.post("/", requireUser("propose"), async (c) => {
   const blocked = guardWrites();
   if (blocked) return c.json({ error: blocked, code: "read_only" }, 503);
   try {
-    const row = await registryService().propose(await c.req.json(), c.get("user").email);
+    const row = await registryService().propose(inbound(await c.req.json()), c.get("user").email);
     return c.json({ entry: row }, 201);
   } catch (e) {
     return fail(c, e);

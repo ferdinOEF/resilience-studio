@@ -60,20 +60,22 @@ export function approve(
   reviewer: string,
   siblings: RegistryEntry[],
   note: string | null = null,
-  now = new Date().toISOString()
+  now = new Date().toISOString(),
+  /** open pilot: everyone shares one user, who may review its own entries */
+  allowSelf = false
 ): { approved: RegistryEntry; superseded: RegistryEntry[] } {
   if (row.status !== "in_review" && row.status !== "draft") throw new RegistryError(`Cannot approve a ${row.status} entry`, "bad_state");
-  if (!reviewer || reviewer === row.author) throw new RegistryError("Two-person rule: the reviewer must differ from the author", "two_person");
+  if (!reviewer || (reviewer === row.author && !allowSelf)) throw new RegistryError("Two-person rule: the reviewer must differ from the author", "two_person");
   const superseded = siblings
-    .filter((s) => s.id === row.id && s.version !== row.version && s.status === "approved")
+    .filter((s) => s.id === row.id && s.version !== row.version && (s.status === "approved" || (s.version_id === row.supersedes && s.status !== "superseded")))
     .map((s) => ({ ...s, status: "superseded" as const }));
   return { approved: { ...row, status: "approved", reviewer, review_note: note, approved_at: now }, superseded };
 }
 
 /** Reject: back to draft with the reviewer's note. The row is kept; nothing is deleted. */
-export function reject(row: RegistryEntry, reviewer: string, note: string): RegistryEntry {
+export function reject(row: RegistryEntry, reviewer: string, note: string, allowSelf = false): RegistryEntry {
   if (row.status !== "in_review") throw new RegistryError(`Only an entry in review can be rejected (this one is ${row.status})`, "bad_state");
-  if (!reviewer || reviewer === row.author) throw new RegistryError("Two-person rule: the reviewer must differ from the author", "two_person");
+  if (!reviewer || (reviewer === row.author && !allowSelf)) throw new RegistryError("Two-person rule: the reviewer must differ from the author", "two_person");
   if (!note) throw new RegistryError("A rejection needs a note", "invalid");
   return { ...row, status: "draft", reviewer, review_note: note };
 }

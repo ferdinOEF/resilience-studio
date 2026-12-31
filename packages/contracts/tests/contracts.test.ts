@@ -59,7 +59,7 @@ describe("run-time value checks and the sign-off gate", () => {
     expect(checkValues(depth, [-0.2, 1]).ok).toBe(false);
   });
   it("expands wildcard dependencies and gates sign-off on approval of every one", () => {
-    const ids = ["hazards.params.a", "hazards.params.b", "damage.curves.x", "datasets.dem", "datasets.crzGrid", "defenses", "solutions.s.p", "areas.panjim_mandovi_pilot.population.total"];
+    const ids = ["hazards.params.a", "hazards.params.b", "damage.curves.x", "datasets.dem", "datasets.crzGrid", "defenses", "landslide.a", "solutions.s.p", "areas.panjim_mandovi_pilot.population.total"];
     expect(expandDependencies(["hazards.*"], ids)).toEqual(["hazards.params.a", "hazards.params.b"]);
     const g = gateStatus(WATER_LEVEL, new Set(ids), ids);
     expect(g.unapproved).toEqual([]);

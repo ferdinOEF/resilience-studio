@@ -73,6 +73,7 @@ export const STAGE_OF: Record<EffectDef["kind"], Stage> = {
   wave_attenuation_per_100m: "seaward",
   level_attenuation_per_km: "seaward",
   crest_barrier: "barrier",
+  creek_mouth_barrier: "barrier",
   rain_retention: "drainage",
   rain_pumping: "drainage",
   drain_capacity: "drainage",
@@ -147,7 +148,8 @@ export function applyEffect(
     }
     case "flood_storage": {
       if (s.scenario === "surge" || s.scenario === "slr" || s.floodVolumeM3 <= 0) return [];
-      const storage = P("storageM3PerHa") * I("areaHa") * I("condition");
+      // wetland: area x usable water depth; bunded fields: area x headroom per hectare x condition
+      const storage = eff.params.storageM3PerHa ? P("storageM3PerHa") * I("areaHa") * I("condition") : I("areaHa") * 1e4 * I("depthM") * P("usableShare");
       return [drawDown(s, storage, `${tag}: storage ${fmtM3(storage)}`, pl.id)];
     }
     case "flood_storage_with_breach": {
@@ -165,6 +167,13 @@ export function applyEffect(
     case "drain_capacity":
     case "backflow_gate":
       return [];
+    case "creek_mouth_barrier": {
+      if (s.scenario === "rain" || s.scenario === "slr") return [];
+      const crest = I("crestM");
+      return s.wlM > crest
+        ? [{ label: `${tag}: OVERTOPPED, water level ${s.wlM.toFixed(2)} m > crest ${crest} m`, formula: "no protection this event", value: crest, placementId: pl.id, flag: "overtopped" }]
+        : [{ label: `${tag}: closed, holds the creek mouth up to ${crest} m`, formula: "water can still reach the land over the open frontage (map)", value: crest, placementId: pl.id }];
+    }
   }
 }
 
@@ -184,9 +193,11 @@ export function applyDrainageEffect(eff: EffectDef, sol: SolutionDef, pl: Placem
   const tag = `${sol.name.split(" (")[0]}${pl.existing ? " (existing)" : ""}`;
   switch (eff.kind) {
     case "rain_retention": {
-      const v = I("volumeM3") * P("usableShare");
+      // a basin has a design volume; a wetland's is its area x usable water depth
+      const design = sol.instanceParams.some((d) => d.key === "volumeM3") ? I("volumeM3") : I("areaHa") * 1e4 * I("depthM");
+      const v = design * P("usableShare");
       s.retentionM3 += v;
-      return [{ label: `${tag}: retention`, formula: `${fmtM3(I("volumeM3"))} × ${P("usableShare")} free at the start`, value: v, unit: "m³", placementId: pl.id }];
+      return [{ label: `${tag}: retention`, formula: `${fmtM3(design)} × ${P("usableShare")} free at the start`, value: v, unit: "m³", placementId: pl.id }];
     }
     case "rain_pumping": {
       const q = I("capacityM3s") * P("availability");

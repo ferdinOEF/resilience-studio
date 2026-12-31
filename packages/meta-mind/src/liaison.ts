@@ -19,6 +19,8 @@ export interface LiaisonOptions {
   resolved: Map<string, Resolved>;
   /** keep per-cell depths of the headline event in the result (for the map); off for bulk library runs */
   keepCells?: boolean;
+  /** habitat beside the flood result, worked out once at the headline event */
+  ecology?: (s: Plan["scenario"], rp: ReturnPeriod) => RunResult["ecology"];
 }
 
 const now = () => new Date().toISOString();
@@ -55,7 +57,7 @@ export class DeterministicLiaison implements LiaisonAgent {
       // 2. execute per return period and bound
       const scenario = plan.scenario;
       const rps = [...scenario.return_periods].sort((a, b) => a - b);
-      const headlineRp: ReturnPeriod = rps.includes(DEFAULT_RP) ? DEFAULT_RP : rps[rps.length - 1];
+      const headlineRp: ReturnPeriod = scenario.headline_rp && rps.includes(scenario.headline_rp) ? scenario.headline_rp : rps.includes(DEFAULT_RP) ? DEFAULT_RP : rps[rps.length - 1];
       const damageByRp: Record<Bound, EventTable[]> = { low: [], central: [], high: [] };
       const peopleByRp: Record<Bound, EventTable[]> = { low: [], central: [], high: [] };
       const perRp: { rp: ReturnPeriod; damage_inr: Record<Bound, number>; people: Record<Bound, number> }[] = [];
@@ -82,21 +84,22 @@ export class DeterministicLiaison implements LiaisonAgent {
 
       // 3. annual integration over the return periods
       let annual: RunResult["annual"] = null;
-      if (rps.length >= 2) {
+      if (rps.length >= 2 && scenario.hazard !== "slr") {
         const per = {} as Record<Bound, ModelOutputs>;
         for (const bound of BOUNDS) {
           this.handoff(run, stepNo, undefined, plan.handoffs.filter((h) => h.to_model === "loss"), null, { damage_total: damageByRp[bound].map((d) => d.value), people_total: peopleByRp[bound].map((p) => p.value) });
           per[bound] = await this.step(run, ++stepNo, "loss", { scenario, return_period: headlineRp, bound, upstream: { damage_by_return_period: damageByRp[bound], people_by_return_period: peopleByRp[bound] } }, used);
         }
         annual = { ead_inr: { low: per.low.ports.expected_annual_damage as number, central: per.central.ports.expected_annual_damage as number, high: per.high.ports.expected_annual_damage as number }, people_per_year: { low: per.low.ports.people_per_year as number, central: per.central.ports.people_per_year as number, high: per.high.ports.people_per_year as number } };
-      } else log.push(logEntry("liaison", "one return period only: no annual integration (loss step skipped)"));
+      } else log.push(logEntry("liaison", scenario.hazard === "slr" ? "sea-level rise has no return period: no annual integration (loss step skipped)" : "one return period only: no annual integration (loss step skipped)"));
 
       // 4. the result digest, the registry versions used, and the gate
       run.result = this.assemble(headline!, headlineRp, perRp, annual);
+      if (this.opts.ecology) run.result.ecology = this.opts.ecology(scenario, headlineRp);
       run.registry_versions = this.registryVersions([...used.keys()]);
       run.chain_signed_off = this.gate(run);
       run.status = "ok";
-      log.push(logEntry("liaison", `Run complete: ${run.steps.length} steps, ${run.handoffs.filter((h) => h.step > 0).length} hand-offs, ${run.registry_versions.length} registry versions read; chain ${run.chain_signed_off ? "signed off" : "not signed off"}`));
+      log.push(logEntry("liaison", `Run complete: ${run.steps.length} steps, ${run.handoffs.filter((h) => h.step > 0).length} hand-offs, ${run.registry_versions.length} registry versions read; chain ${run.chain_signed_off ? "signed off" : "in use for planning"}`));
     } catch (e) {
       run.status = "failed";
       run.error = e instanceof Error ? e.message : String(e);
@@ -167,12 +170,12 @@ export class DeterministicLiaison implements LiaisonAgent {
     const all = [...this.opts.resolved.keys()];
     const approved = new Set(all.filter((id) => this.opts.resolved.get(id)!.entry.status === "approved"));
     const verdicts = this.opts.contracts.map((c) => ({ id: c.id, ...gateStatus(c, approved, all) }));
-    for (const v of verdicts) if (!v.signed_off) run.log.push(logEntry("framework", `${v.id} not signed off: calibration ${this.opts.contracts.find((c) => c.id === v.id)!.calibration.status}${v.unapproved.length ? `, ${v.unapproved.length} registry entries not approved` : ""}${v.missing.length ? `, ${v.missing.length} dependencies missing` : ""}`));
+    for (const v of verdicts) if (!v.signed_off) run.log.push(logEntry("framework", `${v.id} is in use for planning${this.opts.contracts.find((c) => c.id === v.id)!.calibration.events.length ? "" : ", with no past event recorded"}${v.unapproved.length ? `; ${v.unapproved.length} registry values in review` : ""}${v.missing.length ? `; ${v.missing.length} values missing` : ""}`));
     return verdicts.every((v) => v.signed_off);
   }
 
   private assemble(h: { wl: Record<Bound, ModelOutputs>; dm: Record<Bound, ModelOutputs>; pp: Record<Bound, ModelOutputs> }, headlineRp: ReturnPeriod, perRp: RunResult["by_return_period"], annual: RunResult["annual"]): RunResult {
-    type Summary = { sum: { floodedKm2: number; bundedKm2: number }; segments: { id: string; shorelineWlM: number; extent: { floodedKm2: number }; flags: string[] }[] };
+    type Summary = { sum: { floodedKm2: number; bundedKm2: number }; segments: { id: string; shorelineWlM: number; extent: { floodedKm2: number }; flags: string[] }[]; notes?: string[] };
     const sum = (b: Bound) => (h.wl[b].ports._summary as Summary);
     const n = (o: ModelOutputs, port: string) => o.ports[port] as number;
     const central = sum("central");
@@ -196,7 +199,9 @@ export class DeterministicLiaison implements LiaisonAgent {
         flags: s.flags
       })),
       annual,
-      by_return_period: perRp
+      by_return_period: perRp,
+      people_in_flood: h.pp.central.ports._people_in_flood as number,
+      notes: central.notes ?? []
     };
     if (this.opts.keepCells !== false) {
       const depth = h.wl.central.ports.depth as Float32Array;

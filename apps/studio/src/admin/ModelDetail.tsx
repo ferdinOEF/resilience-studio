@@ -14,7 +14,7 @@ import { ChainHealth, gridStep } from "./ModelsTable";
 import { CALIBRATION_LABEL, CalibrationChip } from "./numbers";
 import type { CalibrationStatus, Gate, ModelContract, ModelsList, Port, Transform } from "./types";
 
-const STATUSES: CalibrationStatus[] = ["uncalibrated", "calibrated", "signed_off"];
+const STATUSES: CalibrationStatus[] = ["no_event_recorded", "calibrated", "signed_off"];
 
 interface GateError {
   message: string;
@@ -76,7 +76,7 @@ export function ModelDetail({ id }: { id: string }) {
           <div className="chip-row" style={{ marginTop: 8 }}>
             <GroundingChip grounding={model.grounding} />
             <CalibrationChip status={model.calibration.status} />
-            {gate.signed_off ? <span className="chip chip-status-approved">gate open · signed off</span> : <span className="chip chip-status-draft">gate closed</span>}
+            {gate.signed_off ? <span className="chip chip-status-approved">signed off</span> : <span className="chip chip-status-draft">in use for planning</span>}
           </div>
         </div>
       </div>
@@ -167,7 +167,7 @@ export function ModelDetail({ id }: { id: string }) {
                 </ul>
                 {gate.unapproved.length ? (
                   <details style={{ marginTop: 10 }}>
-                    <summary className="hint-warn">{gate.unapproved.length} resolved entries are not approved (the gate)</summary>
+                    <summary className="hint-warn">{gate.unapproved.length} values still in review</summary>
                     <ul className="plain-list mono small" style={{ marginTop: 6 }}>
                       {gate.unapproved.map((d) => (
                         <li key={d}>
@@ -299,7 +299,7 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
       if (eventOpen) body.event = { event: event.trim(), date: date.trim(), metrics: Object.fromEntries(validMetrics.map((m) => [m.name.trim(), Number(m.value)])), note: eventNote.trim() };
       const r = await api<{ model: ModelContract; gate: Gate }>(`/api/models/${encodeURIComponent(model.id)}/status`, { method: "POST", json: body });
       onChanged(r.model, r.gate);
-      setOk(`${model.id} is now ${CALIBRATION_LABEL[r.model.calibration.status]}${r.gate.signed_off ? "; the gate is open" : ""}.`);
+      setOk(`${model.id} is now ${CALIBRATION_LABEL[r.model.calibration.status]}${r.gate.signed_off ? "; every value it reads is approved" : ""}.`);
       setWithEvent(false);
       setEvent("");
       setDate("");
@@ -324,14 +324,14 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
         <CalibrationChip status={cal.status} />
       </div>
       <dl className="dl">
-        <dt>Gate</dt>
+        <dt>Use</dt>
         <dd>
-          {gate.signed_off ? "open: the studio may show this model's results" : "closed"}
+          {gate.signed_off ? "signed off" : "in use for planning"}
           {!gate.signed_off ? (
             <div className="small muted">
-              {cal.status !== "signed_off" ? "calibration not signed off" : ""}
-              {gate.unapproved.length ? `${cal.status !== "signed_off" ? " · " : ""}${gate.unapproved.length} registry entries not approved` : ""}
-              {gate.missing.length ? ` · ${gate.missing.length} dependencies missing` : ""}
+              {cal.status !== "signed_off" ? "no event recorded" : ""}
+              {gate.unapproved.length ? `${cal.status !== "signed_off" ? " · " : ""}${gate.unapproved.length} values in review` : ""}
+              {gate.missing.length ? ` · ${gate.missing.length} values missing` : ""}
             </div>
           ) : null}
         </dd>
@@ -342,7 +342,7 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
       </dl>
 
       <div className="adm-section-label" style={{ marginTop: 14 }}>
-        Calibration events
+        Past events compared
       </div>
       {cal.events.length ? (
         <ul className="event-list">
@@ -362,17 +362,17 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
         </ul>
       ) : (
         <p className="hint-warn" style={{ margin: "6px 0 0" }}>
-          None yet: Tauktae 2021 and the 2019 monsoon floods await observed extents (spec section 7).
+          No event recorded. Observed flood extents for Cyclone Tauktae (May 2021) and the August 2019 floods are the natural first checks.
         </p>
       )}
 
       {mayReview ? (
-        <form onSubmit={submit} className="status-form" aria-label="Set calibration status">
+        <form onSubmit={submit} className="status-form" aria-label="Record a check">
           <div className="adm-section-label" style={{ marginTop: 16 }}>
             Set status
           </div>
           <div className="field" style={{ marginTop: 8 }}>
-            <label htmlFor="st-status">Calibration status</label>
+            <label htmlFor="st-status">Status</label>
             <select id="st-status" className="select" value={status} onChange={(e) => setStatus(e.target.value as CalibrationStatus)}>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -383,16 +383,16 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
           </div>
           {!eventRequired ? (
             <label className="check small" style={{ marginTop: 8 }}>
-              <input type="checkbox" checked={withEvent} onChange={(e) => setWithEvent(e.target.checked)} /> record a calibration event
+              <input type="checkbox" checked={withEvent} onChange={(e) => setWithEvent(e.target.checked)} /> record a past event
             </label>
           ) : (
             <div className="small hint-warn" style={{ marginTop: 8 }}>
-              A sign-off needs a calibration event: name, date, at least one metric and a note.
+              A sign-off needs a past event: name, date, at least one measure and a note.
             </div>
           )}
           {eventOpen ? (
             <fieldset className="event-block">
-              <legend className="small">Calibration event</legend>
+              <legend className="small">Past event</legend>
               <div className="field">
                 <label htmlFor="st-event">Event</label>
                 <input id="st-event" className="input" value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Cyclone Tauktae" required />
@@ -437,7 +437,7 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
               ) : null}
               {err.unapproved?.length ? (
                 <details style={{ marginTop: 6 }} open>
-                  <summary>{err.unapproved.length} registry entries not approved</summary>
+                  <summary>{err.unapproved.length} values in review</summary>
                   <ul className="plain-list mono small">
                     {err.unapproved.map((d) => (
                       <li key={d}>
@@ -464,7 +464,7 @@ function StatusCard({ model, gate, mayReview, writesOk, onChanged }: { model: Mo
         </form>
       ) : (
         <p className="small muted" style={{ marginTop: 14 }}>
-          Reviewers and admins set the calibration status.
+          Reviewers and admins set the status.
         </p>
       )}
     </section>

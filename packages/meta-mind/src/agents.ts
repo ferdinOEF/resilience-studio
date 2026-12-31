@@ -4,9 +4,9 @@
  * parameter comes from the registry through the bridge.
  */
 import { DAMAGE, LOSS, PEOPLE, WATER_LEVEL, type ModelContract } from "@resilience/contracts";
-import { BASELINE_MEASURES, CELL_SEGMENT, DERIVED, defaultExposure, expectedAnnual, GRIDS, impactOf, runEvent, slrAt, type Bound, type Exposure, type ExtentResult, type Placement, type ReturnPeriod } from "@resilience/core";
-import { damageFromRegistry, engineInputsFromRegistry, hazardParamsFromRegistry, type ResolvedMap } from "./registry-bridge";
-import type { ModelAgent, ModelInputs, ModelOutputs } from "./types";
+import { ASSET_CLASSES, BUILT_SHARE, CELL_SEGMENT, DERIVED, defaultExposure, ECOLOGY, expectedAnnual, footprintsOf, GRID, GRIDS, IN_SCOPE, impactOf, landslideValues, maxDamageAt, runEcology, runEvent, SLOPE_DEG, slrAt, unstableCells, type Bound, type Exposure, type ExtentResult, type ReturnPeriod } from "@resilience/core";
+import { damageFromRegistry, engineInputsFromRegistry, hazardParamsFromRegistry, landslideFromRegistry, measuresFor, slrForScenario, type ResolvedMap } from "./registry-bridge";
+import type { ModelAgent, ModelInputs, ModelOutputs, RunResult, ScenarioSpec } from "./types";
 
 export interface EventTable { rp: ReturnPeriod; value: number }
 
@@ -30,11 +30,15 @@ export class WaterLevelAgent implements ModelAgent {
   contract: ModelContract = WATER_LEVEL;
   constructor(private resolved: ResolvedMap) {}
   async run(inp: ModelInputs): Promise<ModelOutputs> {
-    const { context, slr, used } = engineInputsFromRegistry(this.resolved, inp.return_period, inp.scenario.horizon, inp.scenario.pathway);
-    const placements: Placement[] = [...BASELINE_MEASURES, ...inp.scenario.solution_set.placements];
+    if (inp.scenario.hazard === "landslide") return landslideStep(this.resolved, inp);
+    const { context, used: read } = engineInputsFromRegistry(this.resolved, inp.return_period, inp.scenario.horizon, inp.scenario.pathway);
+    const usedSet = new Set(read);
+    const slr = slrForScenario(this.resolved, inp.scenario, usedSet);
+    const { placements, repairedBunds, notes } = measuresFor(this.resolved, inp.scenario, usedSet);
+    const used = [...usedSet].sort();
     const exposures: Record<string, Exposure> = Object.fromEntries(context.area.segments.map((s) => [s.id, defaultExposure(s, context.grids, context.inScope)]));
     const hz = context.hazardAt?.[inp.bound] ?? context.hazard;
-    const ev = runEvent(context, inp.scenario.hazard, placements, inp.bound, hz, slrAt(slr, inp.bound), exposures, !!inp.scenario.bunds_failed);
+    const ev = runEvent(context, inp.scenario.hazard, placements, inp.bound, hz, slrAt(slr, inp.bound), exposures, !!inp.scenario.bunds_failed, repairedBunds);
     const n = ev.ext.depth.length;
     const cls = new Uint8Array(n);
     for (const i of ev.ext.wetTideCells) cls[i] = 1;
@@ -51,12 +55,53 @@ export class WaterLevelAgent implements ModelAgent {
         extent_classes: cls,
         shoreline_water_level: ev.segments.map((s) => ({ segment: s.segmentId, wl_m: s.shorelineWlM })),
         /** the engine's per-segment summary, carried for the result digest (not a contract port) */
-        _summary: { sum: ev.sum, segments: ev.segments.map((s) => ({ id: s.segmentId, shorelineWlM: s.shorelineWlM, extent: s.extent, flags: s.flags.map((f) => f.flag ?? f.label) })), slr_m: slrAt(slr, inp.bound) }
+        _summary: { sum: ev.sum, segments: ev.segments.map((s) => ({ id: s.segmentId, shorelineWlM: s.shorelineWlM, extent: s.extent, flags: s.flags.map((f) => f.flag ?? f.label) })), slr_m: slrAt(slr, inp.bound), notes, rain: ev.rain?.map((c) => ({ id: c.id, stored_m3: c.storedM3, overflow_in_m3: c.overflowInM3, level_m: Number.isFinite(c.levelM) ? c.levelM : null })) }
       },
       anomalies,
       registry_ids_read: used
     };
   }
+}
+
+/** Heavy rain on steep ground: unstable cells take the place of the flooded cells, with the depth of soil that can slide. */
+function landslideStep(resolved: ResolvedMap, inp: ModelInputs): ModelOutputs {
+  const used = new Set<string>();
+  const v = landslideValues(landslideFromRegistry(resolved, used), inp.bound);
+  const rain = hazardParamsFromRegistry(resolved, inp.return_period, used).rainDepthMm;
+  const mm = inp.bound === "central" ? rain.value : inp.bound === "low" ? rain.high ?? rain.value : rain.low ?? rain.value;
+  const cells = unstableCells(SLOPE_DEG, (i) => IN_SCOPE[i] === 1 && !DERIVED.isFlowPath[i], mm, v);
+  const n = GRID.cols * GRID.rows;
+  const depth = new Float32Array(n), cls = new Uint8Array(n), level = new Float32Array(n).fill(NaN);
+  for (const i of cells) { depth[i] = v.soilDepthM; cls[i] = 3; }
+  const cellKm2 = GRID.data.cellAreaKm2;
+  const segments = DERIVED.segments.map((s, k) => ({ id: s.id, shorelineWlM: 0, extent: { floodedKm2: cells.filter((i) => CELL_SEGMENT[i] === k).length * cellKm2 }, flags: [] as string[] }));
+  return {
+    ports: { water_level: level, depth, extent_classes: cls, shoreline_water_level: segments.map((s) => ({ segment: s.id, wl_m: 0 })), _summary: { sum: { floodedKm2: cells.length * cellKm2, bundedKm2: 0 }, segments, slr_m: 0, notes: [] } },
+    anomalies: [],
+    registry_ids_read: [...used].sort()
+  };
+}
+
+/** Habitat gained and lost with a scenario's measures, beside the flood result. */
+export function ecologyFor(resolved: ResolvedMap, s: ScenarioSpec, rp: ReturnPeriod): RunResult["ecology"] {
+  if (s.hazard === "landslide") return undefined;
+  const { context } = engineInputsFromRegistry(resolved, rp, s.horizon, s.pathway);
+  const used = new Set<string>();
+  const slr = slrForScenario(resolved, s, used);
+  const { placements } = measuresFor(resolved, s, used);
+  const exposures: Record<string, Exposure> = Object.fromEntries(context.area.segments.map((x) => [x.id, defaultExposure(x)]));
+  const eco = runEcology(context, s.hazard, placements, exposures, { slr, bundsFailed: !!s.bunds_failed }, [{ label: "chosen year", slrM: slr.central }], { migrationM: ECOLOGY.mangroveMigrationM.value, builtBlockShare: ECOLOGY.builtBlockShare.value });
+  const ha = GRID.data.cellAreaKm2 * 100;
+  const covered = (id: string) => new Set([...footprintsOf(placements.filter((p) => !p.existing && p.solutionId === id)).values()].flat());
+  const area = (id: string) => placements.filter((p) => !p.existing && p.solutionId === id).reduce((a, p) => a + p.params.areaHa, 0);
+  const r1 = (x: number) => Math.round(x * 10) / 10;
+  return {
+    // new belt only: cells that are mangrove already are not a gain
+    mangrove_gained_ha: r1([...covered("mangrove")].filter((i) => GRID.cls[i] !== "M" && BUILT_SHARE[i] < 0.1).length * ha),
+    wetland_gained_ha: r1(area("wetland")), khazan_restored_ha: r1(area("tidal_wetland_polder")), creek_habitat_ha: r1(eco.creekHabitatHa),
+    mangrove_ha: s.without?.includes("mangroves") ? 0 : r1(eco.squeeze[0].mangroveHa), mangrove_squeezed_ha: s.without?.includes("mangroves") ? 0 : r1(eco.squeeze[0].squeezedHa),
+    khazan_overtopped_ha: eco.khazanOvertoppedHa === null ? null : r1(eco.khazanOvertoppedHa)
+  };
 }
 
 export class DamageAgent implements ModelAgent {
@@ -69,6 +114,18 @@ export class DamageAgent implements ModelAgent {
     const params = hazardParamsFromRegistry(this.resolved, inp.return_period, used);
     const im = impactOf(ext, GRIDS, dm, inp.bound, params.peopleAffectedDepthM.value, segmentOf);
     if (this.resolved.has("datasets.exposureGrid")) used.add("datasets.exposureGrid");
+    if (inp.scenario.hazard === "landslide") {
+      // a slide reaches part of an unstable cell and costs a share of what stands there; the water-depth curves do not apply
+      const v = landslideValues(landslideFromRegistry(this.resolved, used), inp.bound);
+      const seg: Record<string, number> = {};
+      const byClass = Object.fromEntries(ASSET_CLASSES.map((c) => [c, 0])) as Record<(typeof ASSET_CLASSES)[number], number>;
+      let total = 0;
+      for (const i of ext.floodedCells) for (const c of ASSET_CLASSES) {
+        const d = (c === "agriculture" ? GRIDS.agriHa[i] : GRIDS.m2[c][i]) * maxDamageAt(dm.maxDamage[c], inp.bound) * v.slideShare * v.structureLoss;
+        total += d; byClass[c] += d; seg[segmentOf(i)] = (seg[segmentOf(i)] ?? 0) + d;
+      }
+      return { ports: { damage_total: total, damage_by_segment: Object.entries(seg).map(([segment, damage_inr]) => ({ segment, damage_inr })), buildings_wet: im.buildingsWet, _by_class: byClass }, anomalies: [], registry_ids_read: [...used].sort() };
+    }
     return {
       ports: {
         damage_total: im.damageInr,

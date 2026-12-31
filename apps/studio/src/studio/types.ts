@@ -5,15 +5,7 @@
  */
 import type { FeatureCollection } from "geojson";
 import type { Grounding, Level, SourceType } from "../api";
-import type { Hazard, Horizon, Pathway, ReturnPeriod, RunSummary } from "../admin/types";
-
-/** GET /api/runs/studio/panjim: the gate. modelled is true only when a signed-off, non-stale do-nothing run exists per hazard. */
-export interface Gate {
-  place: string;
-  modelled: boolean;
-  reason: string | null;
-  runs?: Partial<Record<Hazard, RunSummary>>;
-}
+import type { Hazard, Pathway, ReturnPeriod, RunSummary } from "../admin/types";
 
 export interface PlaceSummary {
   id: string;
@@ -23,7 +15,7 @@ export interface PlaceSummary {
   updated_at: string;
 }
 
-export type LayerStatus = "supplied" | "derived" | "placeholder" | "not_yet_supplied";
+export type LayerStatus = "supplied" | "derived" | "not_yet_supplied";
 
 export interface LayerInfo {
   id: string;
@@ -105,14 +97,6 @@ export interface CrzResponse {
   data: FeatureCollection;
 }
 
-export interface ExtentResponse {
-  run_id: string;
-  return_period: ReturnPeriod | null;
-  bound: "central";
-  depth_band_m: number;
-  data: FeatureCollection;
-}
-
 export interface ZoneStats {
   id: string;
   name: string;
@@ -132,11 +116,18 @@ export interface ZoneStats {
   rank_class: 1 | 2 | 3 | 4;
 }
 
-export interface ZonesResponse {
-  run_id: string;
-  layer: LayerInfo;
-  method: string;
+export interface SiteState { id: string; name: string; kind: "shelter" | "hospital" | "emergency"; lon: number; lat: number; places: number | null; dry: boolean; depth_m: number; on_map: boolean }
+export interface CentresView { sites: SiteState[]; shelters_dry: number; shelters_total: number; places_dry: number; nearest: Record<string, { id: string; name: string; km: number } | null> }
+export interface CostRange { low: number; high: number; years: [number, number] }
+
+/** POST /api/runs/view: everything the studio shows for one scenario. */
+export interface View {
+  run: RunSummary;
+  extent: FeatureCollection;
   zones: ZoneStats[];
+  centres: CentresView;
+  cost: CostRange | null;
+  placements: { id: string; cost: CostRange | null; footprint: FeatureCollection }[];
 }
 
 /** One effect or instance parameter of a solution, as the registry resolves it (value null = not in the approved registry). */
@@ -190,7 +181,15 @@ export interface Solution {
   effects: { kind: string; params: Record<string, SolutionParam> }[];
   instance_params: InstanceParam[];
   ipcc_ar6_reference: IpccReference | null;
+  /** hazards this solution acts on */
+  helps: Hazard[];
+  scale: "frontage" | "catchment" | "creek_mouth" | "khazan" | "wetland";
+  cost: { per: string; unit: string; low: number; high: number; years: [number, number]; basis: string; url: string | null; published: string | null; benefits: string; side_effects: string } | null;
 }
+
+/** Ready-made packages as the API lists them. */
+export interface PackageDef { id: string; name: string; summary: string; helps: Hazard[]; placements: { id: string; solutionId: string; segmentId: string; params: Record<string, number>; geometry: { type: "Point"; coordinates: [number, number] } }[] }
+export interface SitingResult { ok: boolean; point: [number, number] | null; segmentId: string | null; catchment: number | null; message: string; limits: { key: string; max: number; note: string }[] }
 
 export interface SegmentDef {
   id: string;
@@ -203,24 +202,28 @@ export interface SegmentDef {
 export interface SolutionsResponse {
   solutions: Solution[];
   segments: SegmentDef[];
+  catchments: string[];
+  packages: PackageDef[];
+  room: { mangrove_m: Record<string, number>; khazan_ha: Record<string, number>; wetland_ha: number[] };
   rubric: unknown;
   citations: Record<string, { short: string; full: string }>;
   admin: boolean;
 }
 
+export type PolicyState = "covered" | "partial" | "gap" | "conflict";
+export interface PolicyClause { id: string; instrument: string; ref: string; text: string; quote: boolean; url: string }
 export interface ClauseMap {
   place: string;
   note: string;
   states: Record<string, string>;
-  instruments: { id: string; short: string; title: string }[];
-  risks: { id: string; title: string; chain_hazard: string }[];
-  cells: { risk: string; instrument: string; state: string; clause_ids?: string[]; finding_ids?: string[] }[];
-  default_state: string;
-  clauses: { id: string; instrument: string; ref: string; text: string }[];
-  findings: { id: string; risk: string; instrument: string; status: string; text: string }[];
+  instruments: { id: string; short: string; title: string; note?: string }[];
+  risks: { id: string; title: string; chain_hazard: Hazard }[];
+  cells: { risk: string; instrument: string; state: PolicyState; finding: string; clause_ids: string[]; review?: "draft" | "accepted" | "set_aside" }[];
+  clauses: PolicyClause[];
+  solution_fit: Record<string, { state: PolicyState; text: string; clause_ids: string[]; risk: string; instrument: string }>;
 }
 
-/** A solution placed on the map. lon/lat are where the user clicked (UI only); the run takes id, solutionId, segmentId, params. */
+/** A solution placed on the map, at the point the model uses. */
 export interface Placement {
   id: string;
   solutionId: string;
@@ -236,20 +239,18 @@ export interface SolutionSet {
   placements: Placement[];
 }
 
-export const DO_NOTHING: SolutionSet = { id: "do-nothing", label: "do nothing (today's measures)", placements: [] };
+export const DO_NOTHING: SolutionSet = { id: "do-nothing", label: "Do nothing (today's measures)", placements: [] };
 
-/** What the studio builds a scenario from; horizon follows the year (≤2035 today, ≤2075 2050, else 2100). */
+/** The one scenario every view shares. */
 export interface ScenarioChoice {
   hazard: Hazard;
-  rp: 10 | 50 | 100;
+  rp: ReturnPeriod;
   year: number;
   pathway: Pathway;
+  bundsFailed: boolean;
+  mala: "working" | "stopped" | "before_2023";
 }
+export const OPENING: ScenarioChoice = { hazard: "rain", rp: 50, year: 2050, pathway: "ssp245", bundsFailed: false, mala: "working" };
 
-export function horizonOf(year: number): Horizon {
-  return year <= 2035 ? "today" : year <= 2075 ? "2050" : "2100";
-}
-
-export const STUDIO_HAZARD_LABEL: Record<Hazard, string> = { surge: "Cyclone + surge", flood: "Monsoon river flood", compound: "Compound surge + river flood", rain: "Heavy rain at high tide" };
-export const STUDIO_HORIZON_LABEL: Record<Horizon, string> = { today: "today", "2050": "2050", "2100": "2100" };
+export const STUDIO_HAZARD_LABEL: Record<Hazard, string> = { rain: "Heavy rain at high tide", surge: "Cyclone surge", flood: "River flood", compound: "Surge and river flood", slr: "Sea-level rise", landslide: "Landslide" };
 export const RISK_CLASS_LABEL: Record<1 | 2 | 3 | 4, string> = { 1: "Low", 2: "Moderate", 3: "High", 4: "Very high" };

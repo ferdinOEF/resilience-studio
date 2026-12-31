@@ -17,7 +17,7 @@ One Vercel project serves the studio (static Vite build from `apps/studio/dist`)
    |---|---|---|
    | `DATABASE_URL` | all (injected by Neon) | Postgres connection string |
    | `AUTH_SECRET` | all | signs sessions and magic links (any 32+ random characters) |
-   | `ADMIN_EMAIL` | all | bootstrap admin (`ferdin@oneearth.world`): created on the first sign-in request |
+   | `ADMIN_EMAIL` | all | bootstrap admin (the owner's address, set in Vercel): created on the first sign-in request |
    | `VITE_ARCGIS_API_KEY` | all | Esri World Imagery basemap; without it the studio uses Sentinel-2 cloudless (EOX) and says so |
    | `AUTH_DEV_ECHO` | preview only, `1` | returns the magic link in the response (no mail provider yet); never in production |
    | `MAIL_WEBHOOK_URL` | optional | POST `{to, subject, text}` to send magic links by mail |
@@ -55,7 +55,17 @@ A run is shown only when every model in its chain is `signed_off` and the run is
 
 ```bash
 pnpm install
-pnpm --filter @resilience/api build && PORT=3100 AUTH_DEV_ECHO=1 AUTH_USERS="ferdin@oneearth.world:admin,reviewer@example.org:reviewer" pnpm --filter @resilience/api exec tsx src/dev.ts
+pnpm --filter @resilience/api build && PORT=3100 AUTH_DEV_ECHO=1 AUTH_USERS="the owner's address (set in Vercel):admin,the owner's address (set in Vercel):reviewer" pnpm --filter @resilience/api exec tsx src/dev.ts
 API_PROXY=http://localhost:3100 pnpm --filter @resilience/studio dev
 ```
 Without `DATABASE_URL` the API runs on an in-memory registry seeded from the data files; writes work locally and are lost on restart; on Vercel without a database the API is read-only and says so.
+
+## Pilot settings (December 2026)
+
+| Variable | Where | What it does |
+|---|---|---|
+| `PILOT_OPEN` | all | `0` brings back sign-in for admin; anything else, or nothing, leaves the pilot open |
+| `PILOT_DATABASE_URL` | preview | a separate Neon branch for previews. Without it a preview keeps shared edits in memory, so they are lost when the function restarts |
+| `DATABASE_URL` | production | used by production only; previews ignore it |
+
+Production opens to anyone with the link once `pilot-open` is merged. The saved comparisons table (`saved_comparisons`) is created on first use.

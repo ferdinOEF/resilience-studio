@@ -15,7 +15,7 @@ export interface RunStore {
 }
 
 export class MemoryRunStore implements RunStore {
-  private runs = new Map<string, RunRecord>();
+  protected runs = new Map<string, RunRecord>();
   async insert(run: RunRecord) {
     this.runs.set(run.id, run);
   }

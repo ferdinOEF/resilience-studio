@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Link } from "../router";
 import { useSession } from "../session";
+import { ResetButton } from "./ResetButton";
 import { useCounts, type NavCounts } from "./counts";
 
 export type NavKey = "runs" | "models" | "library" | "registry" | "sign-off" | null;
@@ -11,15 +12,15 @@ const NAV: { key: Exclude<NavKey, null>; label: string; href: string; count: (c:
   { key: "models", label: "Models", href: "/admin/models", count: (c) => (c.models === null ? null : String(c.models)) },
   { key: "library", label: "Scenario library", href: "/admin/library", count: (c) => (c.library ? `${c.library.pre_run}/${c.library.total}` : null) },
   { key: "registry", label: "Registry", href: "/admin/registry", count: (c) => (c.registry ? String(c.registry.in_review) : null) },
-  { key: "sign-off", label: "Sign-off queue", href: "/admin/sign-off", count: (c) => (c.signoff_pending === null ? null : String(c.signoff_pending)) }
+  { key: "sign-off", label: "Review queue", href: "/admin/sign-off", count: (c) => (c.signoff_pending === null ? null : String(c.signoff_pending)) }
 ];
 
 const NAV_TITLE: Record<Exclude<NavKey, null>, string> = {
   runs: "runs on record",
   models: "model contracts",
-  library: "scenario cells pre-run / total",
+  library: "scenarios ready / total",
   registry: "registry versions in review",
-  "sign-off": "items awaiting a human"
+  "sign-off": "items to review"
 };
 
 export function LogoMark() {
@@ -32,7 +33,7 @@ export function LogoMark() {
 }
 
 export function AdminLayout({ active, rail, children }: { active: NavKey; rail?: ReactNode; children: ReactNode }) {
-  const { user, signOut } = useSession();
+  const { user } = useSession();
   const counts = useCounts();
   return (
     <div className="adm">
@@ -46,12 +47,8 @@ export function AdminLayout({ active, rail, children }: { active: NavKey; rail?:
         <div className="adm-header-right">
           {user ? (
             <>
-              <span className="adm-user" title={user.email}>
-                {user.email} <span className="adm-role">{user.role}</span>
-              </span>
-              <button type="button" className="btn btn-sm" onClick={() => void signOut()}>
-                Sign out
-              </button>
+              <span className="adm-user">Shared workspace: everyone sees changes made here</span>
+              <ResetButton />
             </>
           ) : null}
           <Link href="/" className="adm-back">

@@ -58,6 +58,9 @@ export interface WaterSource {
   reached: (i: number) => boolean;
 }
 
+/** Cells along each tidal creek that open to the sea or river, by catchment index: a frontage wall leaves them open. */
+export type CreekMouths = Map<number, number[]>;
+
 /** What a segment's measures take off the water crossing onto its land. */
 export interface ShoreCut {
   /** mangrove surge reduction (m), applied to the storm part */
@@ -74,6 +77,8 @@ export interface FillOptions {
   crest?: Float64Array;
   /** khazan bund crest (m), or null when the bunds have failed (or are ignored) */
   bundCrestM: number | null;
+  /** when the bunds have failed: bunded cells whose bund has been repaired and still holds, up to `crestM` */
+  repaired?: { mask: Uint8Array; crestM: number };
   /** overland attenuation of the storm part (m per km) */
   overlandMPerKm: number;
   /**
@@ -129,6 +134,7 @@ export function fillLevels(area: DerivedArea, elevM: Float32Array, inScope: Uint
       }
       // bunds (khazan and field bunds): water entering bunded land from outside it is held up to the bund crest
       if (o.bundCrestM !== null && bund(j) && (fromWater || !bund(i)) && lj <= o.bundCrestM) continue;
+      if (o.repaired && o.repaired.mask[j] && (fromWater || !o.repaired.mask[i]) && lj <= o.repaired.crestM) continue;
       // unmapped defences: the same rule at their own crest
       if (dm && dm[j] && (fromWater || !dm[i]) && lj <= o.defended!.crestM) continue;
       if (lj > elevM[j] && lj > level[j]) {
@@ -178,6 +184,11 @@ export function classifyExtent(area: DerivedArea, elevM: Float32Array, inScope: 
  * A barrier covering a share of a segment's frontage takes that share of its shore cells, most
  * sea-exposed first (shortest water distance to open sea); the rest stays open, so water can flank it.
  * Barriers on a segment where they are not allowed (siting rules) are ignored.
+ *
+ * Two details of the grid matter here. Water also spreads between cells that touch only at a corner, so a wall must
+ * cover the corner cells of its frontage as well as the cells that share an edge with the water; without them the wall
+ * has gaps the real structure does not have. And a wall along the frontage does not close a creek mouth: the cells
+ * along a creek stay open unless a creek-mouth gate serves that creek, which then holds them up to the gate's crest.
  */
 export function barrierCrests(
   area: DerivedArea,
@@ -185,9 +196,12 @@ export function barrierCrests(
   solutions: Record<string, SolutionDef>,
   segDefs: SegmentDef[],
   bound: Bound,
-  isAllowed: (sol: SolutionDef, seg: SegmentDef) => boolean
+  isAllowed: (sol: SolutionDef, seg: SegmentDef) => boolean,
+  creeks?: CreekMouths
 ): Float64Array {
   const g = area.grid;
+  const isShore = new Uint8Array(g.cols * g.rows);
+  for (const s of area.segments) for (const i of s.shoreCells) isShore[i] = 1;
   const crest = new Float64Array(g.cols * g.rows).fill(-Infinity);
   for (const seg of area.segments) {
     const def = segDefs.find((d) => d.id === seg.id);
@@ -202,7 +216,25 @@ export function barrierCrests(
       const b = barrierSpec(sol, pl, bound);
       if (!b) continue;
       const k = Math.round(b.frontageShare * shoreOrder.length);
-      for (let q = 0; q < k; q++) crest[shoreOrder[q]] = Math.max(crest[shoreOrder[q]], b.crestM);
+      for (let q = 0; q < k; q++) {
+        const i = shoreOrder[q];
+        crest[i] = Math.max(crest[i], b.crestM);
+        for (const j of neighbours(g, i)) {
+          if (isShore[j] || area.isFlowPath[j] || !neighbours(g, j).some((w) => area.isFlowPath[w])) continue;
+          crest[j] = Math.max(crest[j], b.crestM);
+        }
+      }
+    }
+  }
+  if (creeks) {
+    for (const [catchment, cells] of creeks) {
+      let gate = -Infinity;
+      for (const pl of placements) {
+        const sol = solutions[pl.solutionId];
+        if (!sol?.effects.some((e) => e.kind === "creek_mouth_barrier") || Math.round(pl.params.catchment ?? -1) !== catchment) continue;
+        gate = Math.max(gate, pl.params.crestM ?? sol.instanceParams.find((d) => d.key === "crestM")?.default ?? -Infinity);
+      }
+      for (const i of cells) crest[i] = gate;
     }
   }
   return crest;

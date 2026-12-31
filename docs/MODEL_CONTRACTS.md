@@ -27,7 +27,7 @@ WL = MHHW + SLR + storm surge(RP) + river stage(x, RP) - mangrove attenuation - 
 - applicability: levels city, site; a place pack with a CRZ grid, terrain and segments; estuarine or open coast; not for river reaches above tidal influence
 - uncertainty: band — three runs: central, least favourable and most favourable ends of every ranged input (hazard, SLR, measures)
 - calibration: **uncalibrated** · no calibration event yet
-- registry dependencies: `hazards.*`, `solutions.*`, `areas.*`, `datasets.dem`, `datasets.crzGrid`, `defenses`
+- registry dependencies: `hazards.*`, `solutions.*`, `areas.*`, `landslide.*`, `datasets.dem`, `datasets.crzGrid`, `defenses`
 - agent: runner `in-process:@resilience/core.runEvent`, retries 1, timeout 60 s
 
 **Inputs**

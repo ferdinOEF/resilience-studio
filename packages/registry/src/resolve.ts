@@ -23,7 +23,7 @@ export const LEVEL_LABEL: Record<Level, string> = {
 
 /**
  * Pick, per entry id, the current version at each level: the latest approved version, or, on the admin side only
- * (`allowUnapproved`), the latest non-superseded version of any status. Then take the most local level present.
+ * (`allowUnapproved`), the version in use before any approval. Then take the most local level present.
  */
 export function resolveEntry(versions: RegistryEntry[], place: Place, opts: { allowUnapproved?: boolean } = {}): Resolved | null {
   const chain = geographyChain(place);
@@ -38,12 +38,15 @@ export function resolveEntry(versions: RegistryEntry[], place: Place, opts: { al
   return { entry: first.entry, levelUsed: first.level, levelLabel: LEVEL_LABEL[first.level], overrode: rest.map((c) => c.level) };
 }
 
-/** The current version among one id's rows at one level: approved first, else the latest allowed status; never a superseded row. */
+/**
+ * The current version among one id's rows at one level: approved first; otherwise the oldest allowed row, so a proposed
+ * change is not used until someone approves it. Never a superseded row.
+ */
 export function currentVersion(rows: RegistryEntry[], allowed: Status[]): RegistryEntry | null {
   const live = rows.filter((r) => r.status !== "superseded");
   const approved = live.filter((r) => r.status === "approved").sort((a, b) => b.version - a.version);
   if (approved.length) return approved[0];
-  const others = live.filter((r) => allowed.includes(r.status)).sort((a, b) => b.version - a.version);
+  const others = live.filter((r) => allowed.includes(r.status)).sort((a, b) => a.version - b.version);
   return others[0] ?? null;
 }
 

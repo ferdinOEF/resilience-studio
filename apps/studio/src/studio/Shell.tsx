@@ -1,28 +1,30 @@
-/**
- * The studio shell: 56 px header (logo, breadcrumb chips Goa › Panjim › ward, views nav, the Meta Mind's input
- * placeholder, Admin), then one row: left rail, the map, right card. One map owns the screen.
- */
+/** The studio shell: header (logo, places, views, Admin), then one row: left rail, the map, right card, and one quiet line below. */
 import type { ReactNode } from "react";
 import { Link } from "../router";
 import { LogoMark } from "../admin/AdminLayout";
 import { useStudio } from "./data";
 
-export type Scale = "state" | "city" | "ward";
-export type View = "risk" | "scenarios" | "solutions" | "policy";
+export type Scale = "state" | "city" | "neighbourhood";
+export type ViewKey = "risk" | "scenarios" | "solutions" | "policy";
 
-const VIEWS: { key: View; label: string; href: string }[] = [
+const VIEWS: { key: ViewKey; label: string; href: string }[] = [
   { key: "risk", label: "Risk", href: "/risk/city" },
   { key: "scenarios", label: "Scenarios", href: "/scenarios" },
   { key: "solutions", label: "Solutions", href: "/solutions" },
   { key: "policy", label: "Policy", href: "/policy" }
 ];
+export const FOOTER = "Pilot for planning discussion. Not for emergency use.";
 
-export function Header({ view, scale, wardName }: { view: View; scale: Scale | null; wardName?: string | null }) {
-  const { user, previewOn, previewWanted, setPreview } = useStudio();
-  const crumbs: { key: Scale; label: string; href: string; muted?: boolean }[] = [
+export function hoodName(id: string | null): string | null {
+  return id ? ({ st_inez: "St Inez" }[id] ?? id.charAt(0).toUpperCase() + id.slice(1)) : null;
+}
+
+export function Header({ view, scale }: { view: ViewKey; scale: Scale | null }) {
+  const { hood } = useStudio();
+  const crumbs: { key: Scale; label: string; href: string }[] = [
     { key: "state", label: "Goa", href: "/risk/state" },
     { key: "city", label: "Panjim", href: "/risk/city" },
-    { key: "ward", label: wardName ?? "Ward", href: "/risk/ward", muted: !wardName }
+    { key: "neighbourhood", label: hoodName(hood) ?? "Neighbourhood", href: "/risk/neighbourhood" }
   ];
   return (
     <header className="st-header">
@@ -30,11 +32,11 @@ export function Header({ view, scale, wardName }: { view: View; scale: Scale | n
         <LogoMark />
         <span>Resilience Studio</span>
       </Link>
-      <nav className="st-crumbs" aria-label="Scale">
+      <nav className="st-crumbs" aria-label="Places">
         {crumbs.map((c, i) => (
           <span key={c.key} className="st-crumb-wrap">
             {i > 0 ? <span className="st-chevron">›</span> : null}
-            <Link href={c.href} className={`crumb${scale === c.key ? " is-current" : ""}${c.muted ? " is-muted" : ""}`} aria-current={scale === c.key ? "page" : undefined}>
+            <Link href={c.href} className={`crumb${scale === c.key ? " is-current" : ""}`} aria-current={scale === c.key ? "page" : undefined}>
               {c.label}
             </Link>
           </span>
@@ -48,12 +50,6 @@ export function Header({ view, scale, wardName }: { view: View; scale: Scale | n
         ))}
       </nav>
       <div className="st-header-right">
-        {user ? (
-          <button type="button" className={`st-preview-btn${previewOn ? " chip chip-preview" : " chip chip-not-modelled"}`} role="switch" aria-checked={previewWanted} title="Admin preview: show unsigned results and admin-only layers in the studio (off by default)" onClick={() => setPreview(!previewWanted)}>
-            {previewOn ? "ADMIN PREVIEW · unsigned results" : "Admin preview (unsigned results) · off"}
-          </button>
-        ) : null}
-        <input className="input st-ask" disabled placeholder="Ask: which wards flood in a 1-in-50 cyclone?" title="Comes with the Meta Mind in a later phase" aria-label="Ask the studio" />
         <Link href="/admin" className="btn btn-sm st-admin-btn">
           Admin
         </Link>
@@ -62,23 +58,16 @@ export function Header({ view, scale, wardName }: { view: View; scale: Scale | n
   );
 }
 
-export function Layout({ view, scale, wardName, rail, railWidth = 280, card, cardWidth = 360, children }: { view: View; scale: Scale | null; wardName?: string | null; rail?: ReactNode; railWidth?: number; card?: ReactNode; cardWidth?: number; children: ReactNode }) {
+export function Layout({ view, scale, rail, railWidth = 288, card, cardWidth = 384, children }: { view: ViewKey; scale: Scale | null; rail?: ReactNode; railWidth?: number; card?: ReactNode; cardWidth?: number; children: ReactNode }) {
   return (
     <div className="st">
-      <Header view={view} scale={scale} wardName={wardName} />
+      <Header view={view} scale={scale} />
       <div className="st-body">
-        {rail ? (
-          <aside className="st-rail" style={{ width: railWidth }}>
-            {rail}
-          </aside>
-        ) : null}
+        {rail ? <aside className="st-rail" style={{ width: railWidth }}>{rail}</aside> : null}
         <main className="st-main">{children}</main>
-        {card ? (
-          <aside className="st-card" style={{ width: cardWidth }}>
-            {card}
-          </aside>
-        ) : null}
+        {card ? <aside className="st-card" style={{ width: cardWidth }}>{card}</aside> : null}
       </div>
+      <footer className="st-footer">{FOOTER}</footer>
     </div>
   );
 }
@@ -87,9 +76,9 @@ export function Layout({ view, scale, wardName, rail, railWidth = 280, card, car
 export function ScaleControl({ scale }: { scale: Scale }) {
   return (
     <div className="seg" role="group" aria-label="Scale">
-      {(["state", "city", "ward"] as Scale[]).map((s) => (
+      {(["state", "city", "neighbourhood"] as Scale[]).map((s) => (
         <Link key={s} href={`/risk/${s}`} className={`seg-btn${scale === s ? " is-active" : ""}`} aria-current={scale === s ? "page" : undefined}>
-          {s === "state" ? "State" : s === "city" ? "City" : "Ward"}
+          {s === "state" ? "State" : s === "city" ? "City" : "Neighbourhood"}
         </Link>
       ))}
     </div>
