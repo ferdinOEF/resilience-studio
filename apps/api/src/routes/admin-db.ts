@@ -12,7 +12,7 @@ import { MIGRATIONS } from "../migrations";
 
 export const adminDb = new Hono();
 
-adminDb.get("/status", requireUser("read_admin"), async (c) => {
+adminDb.get("/status", requireUser("read_admin", { real: true }), async (c) => {
   if (!hasDatabase()) return c.json({ database: false });
   const applied = (await sql()`select name, applied_at from schema_migrations order by name`.catch(() => [])) as { name: string; applied_at: string }[];
   const count = (await sql()`select count(*)::int as n from registry_entries`.catch(() => [{ n: null }]))[0] as { n: number | null };
@@ -21,7 +21,7 @@ adminDb.get("/status", requireUser("read_admin"), async (c) => {
 
 /** Apply pending migrations in order. Each file runs statement by statement over HTTP (no multi-statement transaction on this driver). */
 adminDb.post("/migrate", requireUser("manage_users"), async (c) => {
-  if (!hasDatabase()) return c.json({ error: "DATABASE_URL is not set on this deployment", code: "no_database" }, 503);
+  if (!hasDatabase()) return c.json({ error: "No database is connected to this deployment", code: "no_database" }, 503);
   await sql()`create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())`;
   const done = new Set(((await sql()`select name from schema_migrations`) as { name: string }[]).map((r) => r.name));
   const applied: string[] = [];
@@ -35,7 +35,7 @@ adminDb.post("/migrate", requireUser("manage_users"), async (c) => {
 });
 
 adminDb.post("/seed", requireUser("manage_users"), async (c) => {
-  if (!hasDatabase()) return c.json({ error: "DATABASE_URL is not set on this deployment", code: "no_database" }, 503);
+  if (!hasDatabase()) return c.json({ error: "No database is connected to this deployment", code: "no_database" }, 503);
   const store = new PostgresStore();
   const existing = new Set((await store.all()).map((e) => e.version_id));
   const { entries, uncovered } = buildSeed();

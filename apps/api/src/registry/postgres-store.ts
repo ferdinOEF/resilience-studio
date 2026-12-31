@@ -38,6 +38,10 @@ export class PostgresStore implements RegistryStore {
       if (!res.length) throw new Error(`${e.version_id} not found`);
     }
   }
+  /** Every stored change goes; the entries that ship with the code remain (see SeededStore). */
+  async clear(): Promise<void> {
+    await sql()`delete from registry_entries`;
+  }
   async count(): Promise<number> {
     const rows = await sql()`select count(*)::int as n from registry_entries`;
     return (rows[0] as { n: number }).n;

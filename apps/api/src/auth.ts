@@ -10,6 +10,9 @@
  * The magic link is e-mailed when MAIL_WEBHOOK_URL is set (a POST with {to, subject, text}); otherwise it is written to
  * the server log, and, when AUTH_DEV_ECHO=1 (local dev and previews only), returned in the response so the flow can be
  * exercised without a mail provider. AUTH_SECRET signs tokens and sessions.
+ *
+ * Open pilot (PILOT_OPEN, on unless set to 0): a request without a session acts as one shared user, "Pilot admin", so
+ * anyone with the link can use the whole studio. User management and the database commands still need a real session.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Context, MiddlewareHandler } from "hono";
@@ -19,6 +22,9 @@ import { hasDatabase, sql } from "./db";
 export const ROLES = ["admin", "scientist", "reviewer", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 export interface User { email: string; role: Role; display_name?: string | null }
+
+export const PILOT_USER: User = { email: "Pilot admin", role: "admin", display_name: "Pilot admin" };
+export const pilotOpen = (): boolean => process.env.PILOT_OPEN !== "0";
 
 const SESSION_COOKIE = "rs_session";
 const SESSION_TTL_S = 60 * 60 * 24 * 14;
@@ -111,7 +117,8 @@ export async function issueMagicLink(email: string, origin: string): Promise<{ s
     return { sent: "mail" };
   }
   console.log(`[auth] magic link for ${user.email}: ${link}`);
-  if (process.env.AUTH_DEV_ECHO === "1" && process.env.VERCEL_ENV !== "production") return { sent: "echo", link };
+  // never hand out a sign-in link on an address anyone can open
+  if (process.env.AUTH_DEV_ECHO === "1" && process.env.VERCEL_ENV !== "production" && !(process.env.VERCEL && pilotOpen())) return { sent: "echo", link };
   return { sent: "log" };
 }
 
@@ -133,9 +140,15 @@ export function setSession(c: Context, user: User): void {
 export function clearSession(c: Context): void {
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
 }
-export function sessionUser(c: Context): User | null {
-  const s = unpack<{ e: string; r: Role; exp: number }>(getCookie(c, SESSION_COOKIE));
+/** The signed-in person, whatever the pilot setting. */
+export function realUser(c: Context): User | null {
+  const cookie = getCookie(c, SESSION_COOKIE);
+  const s = cookie ? unpack<{ e: string; r: Role; exp: number }>(cookie) : null;
   return s ? { email: s.e, role: s.r } : null;
+}
+/** Who a request acts as: the signed-in person, or the shared pilot user while the pilot is open. */
+export function sessionUser(c: Context): User | null {
+  return realUser(c) ?? (pilotOpen() ? PILOT_USER : null);
 }
 
 /* ---------------------------------------------------------------- guards */
@@ -154,9 +167,10 @@ export function can(user: User | null, action: "read_admin" | "propose" | "revie
   }
 }
 
-export function requireUser(action: Parameters<typeof can>[1]): MiddlewareHandler {
+/** `real`: the shared pilot user does not count (user list, database commands). */
+export function requireUser(action: Parameters<typeof can>[1], opts: { real?: boolean } = {}): MiddlewareHandler {
   return async (c, next) => {
-    const user = sessionUser(c);
+    const user = opts.real || action === "manage_users" ? realUser(c) : sessionUser(c);
     if (!user) return c.json({ error: "Sign in required", code: "unauthenticated" }, 401);
     if (!can(user, action)) return c.json({ error: `Your role (${user.role}) cannot ${action.replace("_", " ")}`, code: "forbidden" }, 403);
     c.set("user", user);

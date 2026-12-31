@@ -9,7 +9,7 @@ const resolved = resolveAll(buildSeed().entries, PANJIM, { allowUnapproved: true
 const scenario: ScenarioSpec = { place: "panjim", hazard: "compound", return_periods: [100], horizon: "today", pathway: "ssp245", solution_set: { id: "do-nothing", label: "do nothing", placements: [] } };
 
 describe("studio geometry", () => {
-  it("vectorises a run's extent by depth band and aggregates it over the placeholder zones", async () => {
+  it("vectorises a run's extent by depth band and aggregates it over the neighbourhoods", async () => {
     const run = await new DeterministicLiaison({ agents: portedChainAgents(resolved), contracts: PORTED_CHAIN_CONTRACTS, resolved, keepCells: true }).execute(new StubMetaMind().plan("q", scenario), "test");
     expect(run.status).toBe("ok");
     const ext = extentGeoJSON(run);
@@ -21,7 +21,7 @@ describe("studio geometry", () => {
       expect(ring[0]).toEqual(ring[ring.length - 1]);
       for (const [x, y] of ring) { expect(x).toBeGreaterThan(73.7); expect(x).toBeLessThan(73.95); expect(y).toBeGreaterThan(15.4); expect(y).toBeLessThan(15.6); }
     }
-    const zones = getLayer("panjim", "ward_zones")!.data as Parameters<typeof zoneStats>[1];
+    const zones = getLayer("panjim", "neighbourhoods")!.data as Parameters<typeof zoneStats>[1];
     const z = zoneStats(run, zones);
     expect(z.zones).toHaveLength(9);
     expect(z.zones[0].rank).toBe(1);

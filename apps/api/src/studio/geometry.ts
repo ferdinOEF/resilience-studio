@@ -33,6 +33,36 @@ export function extentGeoJSON(run: RunRecord): FeatureCollection {
   return { type: "FeatureCollection", features };
 }
 
+/** Grid cells as polygons. */
+export function cellsGeoJSON(cells: number[], properties: Record<string, unknown> = {}): FeatureCollection {
+  const on = new Set(cells);
+  const polys = vectorizeClasses(GRID.cols, GRID.rows, (c, r) => (on.has(r * GRID.cols + c) ? 1 : -1));
+  const features: Feature[] = [...polys].flatMap(([, list]) => list.map((poly): Feature => ({ type: "Feature", properties, geometry: { type: "Polygon", coordinates: poly.map((ring) => { const r = ring.map(toLonLat).reverse(); r.push(r[0]); return r; }) } })));
+  return { type: "FeatureCollection", features };
+}
+
+/** Cells wet in the second run and dry in the first. */
+export function newlyFloodedGeoJSON(first: RunRecord, second: RunRecord): { km2: number; people: number; data: FeatureCollection } {
+  const before = new Set((first.result?.depth_cells ?? []).map((c) => c.index));
+  const cells = (second.result?.depth_cells ?? []).map((c) => c.index).filter((i) => !before.has(i));
+  return { km2: Math.round(cells.length * GRID_DATA.cellAreaKm2 * 1e4) / 1e4, people: Math.round(cells.reduce((a, i) => a + GRIDS.pop[i], 0)), data: cellsGeoJSON(cells) };
+}
+
+/** Which zone each grid cell belongs to; worked out once per zones layer. */
+const zoneCellCache = new WeakMap<FeatureCollection, number[][]>();
+function zoneCells(zones: FeatureCollection): number[][] {
+  let out = zoneCellCache.get(zones);
+  if (!out) {
+    out = zones.features.map((f) => {
+      const cells: number[] = [];
+      for (let i = 0; i < GRID.cols * GRID.rows; i++) if (pointInGeometry(bb.lon_min + ((i % GRID.cols) + 0.5) * D, bb.lat_max - (Math.floor(i / GRID.cols) + 0.5) * D, f.geometry as Polygon | MultiPolygon)) cells.push(i);
+      return cells;
+    });
+    zoneCellCache.set(zones, out);
+  }
+  return out;
+}
+
 function pointInRing(x: number, y: number, ring: number[][]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -82,13 +112,11 @@ export function zoneStats(run: RunRecord, zones: FeatureCollection): { method: s
   const byIndex = new Map(cells.map((c) => [c.index, c]));
   const cellKm2 = GRID_DATA.cellAreaKm2;
   const out: ZoneStats[] = [];
-  for (const f of zones.features) {
-    const g = f.geometry as Polygon | MultiPolygon;
+  const membership = zoneCells(zones);
+  for (const [zi, f] of zones.features.entries()) {
     const props = (f.properties ?? {}) as { id?: string; name?: string };
     let n = 0, people = 0, bld = 0, fl = 0, bd = 0, pf = 0, bf = 0, dsum = 0, dmax = 0, lower = 0;
-    for (let i = 0; i < GRID.cols * GRID.rows; i++) {
-      const lon = bb.lon_min + ((i % GRID.cols) + 0.5) * D, lat = bb.lat_max - (Math.floor(i / GRID.cols) + 0.5) * D;
-      if (!pointInGeometry(lon, lat, g)) continue;
+    for (const i of membership[zi]) {
       n++; people += GRIDS.pop[i]; bld += GRIDS.buildings[i];
       if (GRIDS.svi[i] === 2) lower++;
       const c = byIndex.get(i);
@@ -107,7 +135,7 @@ export function zoneStats(run: RunRecord, zones: FeatureCollection): { method: s
     z.rank = k + 1;
     z.rank_class = z.people_in_flood > 0 ? ((4 - Math.min(3, Math.floor((groupStart / out.length) * 4))) as 1 | 2 | 3 | 4) : 1;
   });
-  return { method: "zones ranked by people in the flooded cells of the run's headline event (central bound); rank_class is the quarter of that ranking, not a sourced risk rating", zones: out };
+  return { method: "zones ranked by people in the flooded cells of the run's headline event (central bound); rank_class is the quarter of that ranking", zones: out };
 }
 
 /** CRZ classification areas as polygons (marching squares over the CZMP grid), one feature per class patch. */
