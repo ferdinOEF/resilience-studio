@@ -25,11 +25,12 @@ export class PostgresRunStore implements RunStore {
     const rows = await sql()`select record from runs where id = ${id}`;
     return rows.length ? ((rows[0] as { record: RunRecord }).record) : null;
   }
+  /** Without the flood cells, which only a single run needs: they are most of a record. */
   async list(opts: { place?: string; limit?: number } = {}) {
     const limit = opts.limit ?? 200;
     const rows = opts.place
-      ? await sql()`select record from runs where place = ${opts.place} order by created_at desc limit ${limit}`
-      : await sql()`select record from runs order by created_at desc limit ${limit}`;
+      ? await sql()`select record #- '{result,depth_cells}' as record from runs where place = ${opts.place} order by created_at desc limit ${limit}`
+      : await sql()`select record #- '{result,depth_cells}' as record from runs order by created_at desc limit ${limit}`;
     return (rows as { record: RunRecord }[]).map((r) => r.record);
   }
 }
@@ -144,7 +145,7 @@ export class PostgresItemStore implements ItemStore {
 /** Library runs worked out ahead (scripts/build-baseline.ts). Always present, never deleted; visitor runs are added beside them. */
 const BASELINE = new Map(baselineRuns().map((r) => [r.id, r]));
 /** Runs people start are kept up to this number; the oldest go first. */
-export const MAX_VISITOR_RUNS = 400;
+export const MAX_VISITOR_RUNS = 150;
 
 export class BaselineRunStore implements RunStore {
   constructor(private inner: RunStore & { trim(max: number): Promise<void>; clear(): Promise<void> }) {}
